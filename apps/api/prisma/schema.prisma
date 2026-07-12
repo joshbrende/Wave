@@ -1,0 +1,257 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  LISTENER
+  CREATOR
+  PARTNER
+  ADMIN
+  ARTIST_PORTAL
+}
+
+enum TrackStatus {
+  INGESTED
+  UNCLAIMED
+  ATTRIBUTED
+  PUBLISHED
+  CONTESTED
+  COMMISSION_ELIGIBLE
+  COMMISSIONED
+  COMMISSION_RELEASED
+}
+
+enum ClaimStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUPERSEDED
+}
+
+enum LedgerStatus {
+  PENDING
+  PAYABLE
+  PAID
+  HELD
+  REFUNDED
+}
+
+model User {
+  id             String          @id @default(cuid())
+  clerkUserId    String          @unique
+  email          String?
+  displayName    String?
+  roles          Role[]          @default([LISTENER])
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  creatorProfile CreatorProfile?
+  claims         Claim[]
+  playEvents     PlayEvent[]
+  votes          Vote[]
+}
+
+model CreatorProfile {
+  id       String  @id @default(cuid())
+  userId   String  @unique
+  user     User    @relation(fields: [userId], references: [id])
+  bio      String?
+  dayJob   String?
+  verified Boolean @default(false)
+  tracks   Track[] @relation("CreatorTracks")
+}
+
+model Partner {
+  id           String             @id @default(cuid())
+  name         String
+  slug         String             @unique
+  apiKeyHash   String
+  brandingName String?
+  createdAt    DateTime           @default(now())
+  tracks       Track[]
+  ingestJobs   PartnerIngestJob[]
+}
+
+model PartnerIngestJob {
+  id           String   @id @default(cuid())
+  partnerId    String
+  partner      Partner  @relation(fields: [partnerId], references: [id])
+  externalId   String
+  status       String
+  errorMessage String?
+  payloadJson  Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([partnerId, externalId])
+}
+
+model Category {
+  id     String          @id @default(cuid())
+  slug   String          @unique
+  name   String
+  source String
+  tracks TrackCategory[]
+}
+
+model Track {
+  id                String          @id @default(cuid())
+  title             String
+  status            TrackStatus     @default(INGESTED)
+  aiOrigin          Boolean         @default(true)
+  partnerId         String?
+  partner           Partner?        @relation(fields: [partnerId], references: [id])
+  creatorId         String?
+  creator           CreatorProfile? @relation("CreatorTracks", fields: [creatorId], references: [id])
+  durationMs        Int?
+  objectKey         String?
+  hlsManifestKey    String?
+  partnerExternalId String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  categories        TrackCategory[]
+  claims            Claim[]
+  releases          Release[]
+  playEvents        PlayEvent[]
+  chartEntries      ChartEntry[]
+
+  @@index([status])
+  @@index([partnerId, partnerExternalId])
+}
+
+model TrackCategory {
+  trackId    String
+  categoryId String
+  track      Track    @relation(fields: [trackId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@id([trackId, categoryId])
+}
+
+model Release {
+  id        String   @id @default(cuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id])
+  kind      String
+  title     String
+  objectKey String?
+  createdAt DateTime @default(now())
+}
+
+model Claim {
+  id          String      @id @default(cuid())
+  trackId     String
+  track       Track       @relation(fields: [trackId], references: [id])
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  status      ClaimStatus @default(PENDING)
+  proofMethod String?
+  createdAt   DateTime    @default(now())
+  resolvedAt  DateTime?
+}
+
+model PlaybackSession {
+  id        String   @id @default(cuid())
+  userId    String?
+  trackId   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model PlayEvent {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  trackId    String
+  track      Track    @relation(fields: [trackId], references: [id])
+  progressMs Int
+  counted    Boolean  @default(false)
+  deviceHash String?
+  createdAt  DateTime @default(now())
+
+  @@index([trackId, createdAt])
+  @@index([createdAt])
+}
+
+model ChartDefinition {
+  id         String          @id @default(cuid())
+  slug       String          @unique
+  name       String
+  windowDays Int             @default(7)
+  snapshots  ChartSnapshot[]
+}
+
+model ChartSnapshot {
+  id         String          @id @default(cuid())
+  chartId    String
+  chart      ChartDefinition @relation(fields: [chartId], references: [id])
+  computedAt DateTime        @default(now())
+  entries    ChartEntry[]
+}
+
+model ChartEntry {
+  id         String        @id @default(cuid())
+  snapshotId String
+  snapshot   ChartSnapshot @relation(fields: [snapshotId], references: [id])
+  trackId    String
+  track      Track         @relation(fields: [trackId], references: [id])
+  rank       Int
+  score      Float
+
+  @@index([snapshotId, rank])
+}
+
+model CommissionCampaign {
+  id        String   @id @default(cuid())
+  trackId   String
+  status    String
+  createdAt DateTime @default(now())
+  votes     Vote[]
+}
+
+model Vote {
+  id         String             @id @default(cuid())
+  campaignId String
+  campaign   CommissionCampaign @relation(fields: [campaignId], references: [id])
+  userId     String
+  user       User               @relation(fields: [userId], references: [id])
+  weight     Float
+  createdAt  DateTime           @default(now())
+
+  @@unique([campaignId, userId])
+}
+
+model SplitTable {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  version   Int
+  rulesJson Json
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model PayoutLedgerEntry {
+  id             String       @id @default(cuid())
+  sourceType     String
+  sourceId       String
+  beneficiary    String
+  beneficiaryRef String?
+  amountCents    Int
+  currency       String       @default("usd")
+  status         LedgerStatus @default(PENDING)
+  createdAt      DateTime     @default(now())
+
+  @@index([sourceType, sourceId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  metaJson  Json?
+  createdAt DateTime @default(now())
+}

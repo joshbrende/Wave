@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './health/health.controller';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
@@ -8,6 +9,7 @@ import { HealthController } from './health/health.controller';
       isGlobal: true,
       envFilePath: ['.env', '../../.env'],
     }),
+    PrismaModule,
   ],
   controllers: [HealthController],
 })

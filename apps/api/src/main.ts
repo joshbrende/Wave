@@ -1,5 +1,9 @@
+import { config } from 'dotenv';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+
+config({ path: ['.env', '../../.env'] });
+
 import { AppModule } from './app.module';
 
 async function bootstrap() {

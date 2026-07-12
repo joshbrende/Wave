@@ -7,7 +7,7 @@ Backend API for Wavelength, an AI music streaming platform. The Phase 0 API is a
 - Node.js 20 or newer
 - npm
 - Postgres
-- Redis is optional. Without `REDIS_URL`, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests.
+- Redis is optional. Setting `REDIS_URL` enables BullMQ queues; without it, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests.
 - Clerk project credentials for authenticated endpoints.
 
 ## Environment

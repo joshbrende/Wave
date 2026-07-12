@@ -1,0 +1,73 @@
+import {
+  Body,
+  Controller,
+  Post,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import { Type } from 'class-transformer';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
+import { PlaybackService } from './playback.service';
+
+type CurrentUserPayload = {
+  id?: string;
+};
+
+export class CreatePlaybackSessionDto {
+  @IsString()
+  @IsNotEmpty()
+  trackId!: string;
+}
+
+export class RecordPlaybackEventDto {
+  @IsString()
+  @IsNotEmpty()
+  trackId!: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  progressMs!: number;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  deviceHash?: string;
+}
+
+@Controller('playback')
+@UseGuards(ClerkAuthGuard)
+export class PlaybackController {
+  constructor(private readonly playback: PlaybackService) {}
+
+  @Post('sessions')
+  createSession(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: CreatePlaybackSessionDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.playback.createSession(user.id, body.trackId);
+  }
+
+  @Post('events')
+  recordEvent(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: RecordPlaybackEventDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.playback.recordEvent({
+      userId: user.id,
+      trackId: body.trackId,
+      progressMs: body.progressMs,
+      deviceHash: body.deviceHash,
+    });
+  }
+}

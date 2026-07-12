@@ -1,0 +1,138 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { MediaService } from '../media/media.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const PLAYBACK_SESSION_TTL_MS = 15 * 60 * 1000;
+const RECENT_PLAY_EVENT_MS = 30 * 1000;
+const DEFAULT_TRACK_DURATION_MS = 180_000;
+
+export type CreateSessionResult = {
+  sessionId: string;
+  trackId: string;
+  signedUrl: string;
+  expiresAt: Date;
+};
+
+export type RecordEventInput = {
+  userId?: string;
+  trackId: string;
+  progressMs: number;
+  deviceHash?: string;
+};
+
+export type RecordEventResult = {
+  id: string;
+  counted: boolean;
+  progressMs: number;
+};
+
+export function isCountedPlay(input: {
+  progressMs: number;
+  durationMs: number;
+}) {
+  return input.progressMs >= 30_000 || input.progressMs >= input.durationMs * 0.5;
+}
+
+@Injectable()
+export class PlaybackService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly media: MediaService,
+  ) {}
+
+  async createSession(
+    userId: string | null,
+    trackId: string,
+  ): Promise<CreateSessionResult> {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    if (!track.objectKey) {
+      throw new BadRequestException('Track has no playable media');
+    }
+
+    const expiresAt = new Date(Date.now() + PLAYBACK_SESSION_TTL_MS);
+    const [session, signedUrl] = await Promise.all([
+      this.prisma.playbackSession.create({
+        data: {
+          userId,
+          trackId,
+          expiresAt,
+        },
+      }),
+      this.media.getSignedUrl(track.objectKey),
+    ]);
+
+    return {
+      sessionId: session.id,
+      trackId,
+      signedUrl,
+      expiresAt: session.expiresAt,
+    };
+  }
+
+  async recordEvent(input: RecordEventInput): Promise<RecordEventResult> {
+    const track = await this.prisma.track.findUnique({
+      where: { id: input.trackId },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    const durationMs = track.durationMs ?? DEFAULT_TRACK_DURATION_MS;
+    const counted = isCountedPlay({
+      progressMs: input.progressMs,
+      durationMs,
+    });
+    const eventData = {
+      ...(input.userId ? { userId: input.userId } : {}),
+      progressMs: input.progressMs,
+      counted,
+    };
+
+    if (input.deviceHash) {
+      const recentEvent = await this.prisma.playEvent.findFirst({
+        where: {
+          trackId: input.trackId,
+          deviceHash: input.deviceHash,
+          createdAt: {
+            gte: new Date(Date.now() - RECENT_PLAY_EVENT_MS),
+          },
+        },
+      });
+
+      if (recentEvent) {
+        const event = await this.prisma.playEvent.update({
+          where: { id: recentEvent.id },
+          data: eventData,
+        });
+
+        return {
+          id: event.id,
+          counted: event.counted,
+          progressMs: event.progressMs,
+        };
+      }
+    }
+
+    const event = await this.prisma.playEvent.create({
+      data: {
+        ...eventData,
+        trackId: input.trackId,
+        ...(input.deviceHash ? { deviceHash: input.deviceHash } : {}),
+      },
+    });
+
+    return {
+      id: event.id,
+      counted: event.counted,
+      progressMs: event.progressMs,
+    };
+  }
+}

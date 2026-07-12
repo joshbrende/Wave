@@ -5,6 +5,7 @@ import { HealthController } from './health/health.controller';
 import { IdentityModule } from './identity/identity.module';
 import { MediaModule } from './media/media.module';
 import { PartnersModule } from './partners/partners.module';
+import { PlaybackModule } from './playback/playback.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -17,6 +18,7 @@ import { PrismaModule } from './prisma/prisma.module';
     IdentityModule,
     MediaModule,
     PartnersModule,
+    PlaybackModule,
     PrismaModule,
   ],
   controllers: [HealthController],

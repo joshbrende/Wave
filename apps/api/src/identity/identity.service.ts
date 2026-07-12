@@ -1,6 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Role, User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DisposableEmailService } from './disposable-email.service';
+
+type CreatorProfileInput = {
+  bio?: string | null;
+  dayJob?: string | null;
+};
 
 @Injectable()
 export class IdentityService {
@@ -29,6 +35,52 @@ export class IdentityService {
       update: {
         email: input.email ?? undefined,
         displayName: input.displayName ?? undefined,
+      },
+    });
+  }
+
+  getMe(user: Pick<User, 'id'>) {
+    return this.prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        creatorProfile: true,
+      },
+    });
+  }
+
+  async upsertCreatorProfile(
+    user: Pick<User, 'id' | 'roles'>,
+    input: CreatorProfileInput,
+  ) {
+    if (!user.roles.includes(Role.CREATOR)) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          roles: [...user.roles, Role.CREATOR],
+        },
+      });
+    }
+
+    return this.prisma.creatorProfile.upsert({
+      where: { userId: user.id },
+      create: {
+        userId: user.id,
+        bio: input.bio ?? null,
+        dayJob: input.dayJob ?? null,
+      },
+      update: {
+        bio: input.bio ?? undefined,
+        dayJob: input.dayJob ?? undefined,
+      },
+    });
+  }
+
+  updateCreatorProfile(user: Pick<User, 'id'>, input: CreatorProfileInput) {
+    return this.prisma.creatorProfile.update({
+      where: { userId: user.id },
+      data: {
+        bio: input.bio ?? undefined,
+        dayJob: input.dayJob ?? undefined,
       },
     });
   }

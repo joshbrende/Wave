@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
+import { BillingModule } from './billing/billing.module';
 import { ChartsModule } from './charts/charts.module';
 import { ClaimsModule } from './claims/claims.module';
 import { HealthController } from './health/health.controller';
@@ -27,6 +28,7 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
           }),
         ]
       : []),
+    BillingModule,
     ChartsModule,
     ClaimsModule,
     IdentityModule,

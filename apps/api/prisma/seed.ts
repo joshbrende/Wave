@@ -1,8 +1,30 @@
 import { PrismaClient } from '@prisma/client';
+import { DEFAULT_SPLITS } from '../src/billing/split-table.service';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  await Promise.all(
+    Object.entries(DEFAULT_SPLITS).map(([name, rulesJson]) =>
+      prisma.splitTable.upsert({
+        where: {
+          name,
+        },
+        update: {
+          version: 1,
+          active: true,
+          rulesJson,
+        },
+        create: {
+          name,
+          version: 1,
+          active: true,
+          rulesJson,
+        },
+      }),
+    ),
+  );
+
   await prisma.chartDefinition.upsert({
     where: {
       slug: 'global',

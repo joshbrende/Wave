@@ -59,6 +59,11 @@ export class PartnersService {
       };
     }
 
+    const creatorProfileId = await this.findMappedCreatorProfileId(
+      input.creatorExternalId,
+    );
+    const attributed = Boolean(creatorProfileId);
+
     try {
       const track = await this.prisma.track.create({
         data: {
@@ -67,7 +72,8 @@ export class PartnersService {
           title: input.title,
           durationMs: input.durationMs,
           objectKey: input.objectKey,
-          status: TrackStatus.UNCLAIMED,
+          ...(creatorProfileId ? { creatorId: creatorProfileId } : {}),
+          status: attributed ? TrackStatus.ATTRIBUTED : TrackStatus.UNCLAIMED,
         },
       });
 
@@ -99,5 +105,24 @@ export class PartnersService {
 
       throw error;
     }
+  }
+
+  private async findMappedCreatorProfileId(
+    creatorExternalId?: string,
+  ): Promise<string | undefined> {
+    if (!creatorExternalId) {
+      return undefined;
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ clerkUserId: creatorExternalId }, { email: creatorExternalId }],
+      },
+      include: {
+        creatorProfile: true,
+      },
+    });
+
+    return user?.creatorProfile?.id;
   }
 }

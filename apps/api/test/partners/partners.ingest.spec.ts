@@ -60,4 +60,62 @@ describe('PartnersService.ingest', () => {
     expect(first.status).toBe('UNCLAIMED');
     expect(prisma.track.create).toHaveBeenCalledOnce();
   });
+
+  it('attributes track when creatorExternalId maps to an existing creator profile', async () => {
+    const prisma = {
+      partnerIngestJob: {
+        upsert: vi.fn(),
+      },
+      user: {
+        findFirst: vi.fn(async () => ({
+          id: 'user-1',
+          clerkUserId: 'creator-clerk-1',
+          email: 'creator@example.com',
+          creatorProfile: {
+            id: 'creator-1',
+          },
+        })),
+      },
+      track: {
+        findUnique: vi.fn(async () => null),
+        create: vi.fn(async ({ data }) => ({
+          id: 'track-1',
+          status: data.status,
+          creatorId: data.creatorId,
+        })),
+      },
+    };
+
+    const partners = new PartnersService(prisma as never);
+
+    const result = await partners.ingest('partner-1', {
+      externalId: 'ext-1',
+      title: 'Neon Pulse',
+      objectKey: 'partners/p1/ext-1/audio.wav',
+      creatorExternalId: 'creator@example.com',
+    });
+
+    expect(result).toEqual({
+      trackId: 'track-1',
+      status: 'ATTRIBUTED',
+    });
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { clerkUserId: 'creator@example.com' },
+          { email: 'creator@example.com' },
+        ],
+      },
+      include: {
+        creatorProfile: true,
+      },
+    });
+    expect(prisma.track.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        creatorId: 'creator-1',
+        status: 'ATTRIBUTED',
+      }),
+    });
+  });
+
 });

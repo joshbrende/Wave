@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { LedgerStatus, Role, TrackStatus } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,6 +25,7 @@ export class CatalogService {
       where: { id: trackId },
       select: {
         id: true,
+        status: true,
         creator: {
           select: {
             userId: true,
@@ -37,6 +43,10 @@ export class CatalogService {
 
     if (!isAdmin && !isOwner) {
       throw new ForbiddenException('Only the creator owner or an admin can publish this track');
+    }
+
+    if (track.status !== TrackStatus.ATTRIBUTED) {
+      throw new BadRequestException('Only attributed tracks can be published');
     }
 
     const published = await this.prisma.track.update({

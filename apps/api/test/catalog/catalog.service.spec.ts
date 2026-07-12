@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { CatalogService } from '../../src/catalog/catalog.service';
 
@@ -8,6 +8,7 @@ describe('CatalogService.publishTrack', () => {
       track: {
         findUnique: vi.fn().mockResolvedValue({
           id: 'track-1',
+          status: 'ATTRIBUTED',
           creator: { userId: 'user-1' },
         }),
         update: vi.fn().mockResolvedValue({
@@ -43,6 +44,7 @@ describe('CatalogService.publishTrack', () => {
       track: {
         findUnique: vi.fn().mockResolvedValue({
           id: 'track-1',
+          status: 'ATTRIBUTED',
           creator: { userId: 'creator-user' },
         }),
         update: vi.fn().mockResolvedValue({
@@ -65,6 +67,7 @@ describe('CatalogService.publishTrack', () => {
       track: {
         findUnique: vi.fn().mockResolvedValue({
           id: 'track-1',
+          status: 'ATTRIBUTED',
           creator: { userId: 'creator-user' },
         }),
         update: vi.fn(),
@@ -92,6 +95,27 @@ describe('CatalogService.publishTrack', () => {
     await expect(
       service.publishTrack('missing', { id: 'admin-user', roles: ['ADMIN'] }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('rejects publishing tracks that are not attributed yet', async () => {
+    const prisma = {
+      track: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'track-1',
+          status: 'UNCLAIMED',
+          creator: { userId: 'user-1' },
+        }),
+        update: vi.fn(),
+      },
+    };
+    const notifications = { publish: vi.fn() };
+    const service = new CatalogService(prisma as never, notifications as never);
+
+    await expect(
+      service.publishTrack('track-1', { id: 'user-1', roles: ['CREATOR'] }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.track.update).not.toHaveBeenCalled();
+    expect(notifications.publish).not.toHaveBeenCalled();
   });
 });
 

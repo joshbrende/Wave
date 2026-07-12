@@ -97,4 +97,27 @@ describe('ChartsService', () => {
       snapshotId: 'snapshot-1',
     });
   });
+
+  it('skips recompute when the shared freeze store has frozen the chart', async () => {
+    prisma.chartDefinition.findUnique.mockResolvedValue({
+      id: 'chart-global',
+      slug: 'global',
+      name: 'Global',
+      windowDays: 7,
+    });
+    const freezeStore = {
+      isFrozen: vi.fn().mockResolvedValue(true),
+    };
+    const service = new ChartsService(
+      prisma as never,
+      notifications as never,
+      freezeStore as never,
+    );
+
+    await expect(service.recompute('global')).resolves.toEqual({ frozen: true });
+
+    expect(freezeStore.isFrozen).toHaveBeenCalledWith('global');
+    expect(prisma.chartSnapshot.create).not.toHaveBeenCalled();
+    expect(notifications.publish).not.toHaveBeenCalled();
+  });
 });

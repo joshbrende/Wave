@@ -1,33 +1,19 @@
-import { Injectable, NotFoundException, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { TrackStatus } from '@prisma/client';
-import Redis from 'ioredis';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { computeChartScore } from './chart-score';
+import { FreezeStore } from './freeze-store.service';
 
 type RecomputeResult = { snapshotId: string } | { frozen: true };
 
 @Injectable()
-export class ChartsService implements OnModuleDestroy {
-  private readonly redis: Redis | undefined;
-
+export class ChartsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
-  ) {
-    if (process.env.REDIS_URL) {
-      this.redis = new Redis(process.env.REDIS_URL, {
-        maxRetriesPerRequest: 1,
-        lazyConnect: true,
-      });
-    }
-  }
-
-  async onModuleDestroy() {
-    if (this.redis) {
-      await this.redis.quit();
-    }
-  }
+    @Optional() private readonly freezeStore?: FreezeStore,
+  ) {}
 
   async recompute(slug: string): Promise<RecomputeResult> {
     const chart = await this.prisma.chartDefinition.findUnique({
@@ -38,11 +24,8 @@ export class ChartsService implements OnModuleDestroy {
       throw new NotFoundException('Chart not found');
     }
 
-    if (this.redis) {
-      const frozen = await this.redis.get(`chart:freeze:${slug}`);
-      if (frozen) {
-        return { frozen: true };
-      }
+    if (await this.freezeStore?.isFrozen(slug)) {
+      return { frozen: true };
     }
 
     const windowStart = new Date(

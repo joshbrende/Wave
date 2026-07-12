@@ -15,7 +15,7 @@ export class R2ObjectStorageAdapter implements ObjectStoragePort {
       config.get<string>('R2_ENDPOINT') ??
       (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : undefined);
 
-    this.bucketName = config.getOrThrow<string>('R2_BUCKET_NAME');
+    this.bucketName = config.getOrThrow<string>('R2_BUCKET');
     this.client = new S3Client({
       region: config.get<string>('R2_REGION') ?? 'auto',
       endpoint,

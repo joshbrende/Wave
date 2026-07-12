@@ -239,7 +239,7 @@ Charts and commissioning create financial incentive to cheat. Mitigations are fi
 
 - **Play integrity:** counted plays require progress thresholds; duplicate spam from same device/session is collapsed; bot-like patterns flagged.
 - **Vote integrity:** one weighted ballot per user per campaign; boosts capped; velocity and multi-account signals flagged.
-- **Rate limits:** per user, device, IP, and partner API key on sensitive routes (ingest, vote, boost, play-event batch).
+- **Rate limits:** per user, device, IP, and partner API key on sensitive routes (ingest, vote, boost, play-event batch); enrich IPs with **AbuseIPDB** where useful.
 - **Admin chart freeze:** pause a chart or campaign scoring when abuse is suspected.
 - **Review queue:** Trust & Abuse flags feed Admin for manual action (ban, void votes, unpublish).
 
@@ -249,7 +249,7 @@ Charts and commissioning create financial incentive to cheat. Mitigations are fi
 
 ### 10.1 Visual language
 
-80s VHS sleeve energy from the reference palette: deep charcoal, warm beige spine accents, magenta / orange / yellow / red geometric pills, dot grids, thick rounded stripes. Expressive typography (not Inter/Roboto/system defaults). **Wavelength** is hero-level branding on first viewport. Motion for presence (chart pulse, commission teaser), not clutter. Follow existing brand rules when implementing UI; avoid generic AI-dashboard looks and the common purple/cream AI aesthetic clichés.
+80s VHS sleeve energy from the reference palette: deep charcoal, warm beige spine accents, magenta / orange / yellow / red geometric pills, dot grids, thick rounded stripes. Expressive typography (not Inter/Roboto/system defaults). **Wavelength** is hero-level branding on first viewport. Motion for presence (chart pulse, commission teaser), not clutter. Follow existing brand rules when implementing UI; avoid generic AI-dashboard looks and the common purple/cream AI aesthetic clich?s.
 
 ### 10.2 Creator (phase 2)
 
@@ -320,7 +320,7 @@ Security is designed in with the modular monolith ? not bolted on after launch.
 
 ### 13.1 AuthN / AuthZ (Clerk)
 
-- **Clerk** handles AuthN: signup/login, sessions, MFA options, OAuth social providers, and token issuance for Expo, NestJS, and Next.js admin/partner.
+- **Clerk** handles AuthN: signup/login, sessions, MFA options, OAuth social providers, and token issuance for Expo, NestJS, and Next.js admin/partner. Disposable-email checks (**Kickbox / Disify / MailCheck.ai**) run at signup or User sync.
 - NestJS verifies Clerk JWTs via JWKS; maps `clerkUserId` ? Wavelength `User` on first authenticated request (webhooks `user.created` / `user.updated` as backup sync).
 - Wavelength owns AuthZ in Postgres: RBAC roles `listener`, `creator`, `partner`, `admin`, `artist_portal` (restricted). Clerk public metadata may mirror role labels for client UX, but **server enforces** permissions.
 - Partner ingest uses **API keys** (not Clerk end-user sessions) scoped per partner, hashed at rest, rotatable, with optional IP allowlists.
@@ -340,7 +340,7 @@ Security is designed in with the modular monolith ? not bolted on after launch.
 - Private bucket; **short-lived signed URLs** (or signed cookies) for HLS segments.
 - Playback session bound to user/device; URL sharing abuse rate-limited and session-revocable.
 - Masters not exposed as single hotlinked files for free scrapers.
-- Artwork/audio uploads: type/size allowlists; malware scanning before publish.
+- Artwork/audio uploads: type/size allowlists; threat scan via **VirusTotal or Scanii** before publish.
 
 ### 13.4 Partner ingest
 
@@ -428,7 +428,7 @@ These are product knobs with recommended starting defaults; they are not unresol
 |------|-----------------|
 | Chart window | Rolling 7-day global + per-category |
 | Commission eligibility | Global Top 1 in window (configurable to Top 3) |
-| Subscriber vote weight | 3× free vote |
+| Subscriber vote weight | 3? free vote |
 | Boost cap per user per campaign | Configurable ceiling (e.g. max +10% of running total influence) |
 | Play completion threshold | ?30 seconds or ?50% duration (whichever first) for ?counted? play |
 | Snapshot freshness | Recompute every 5?15 minutes under load |
@@ -454,6 +454,36 @@ These are product knobs with recommended starting defaults; they are not unresol
 
 ---
 
-## 19. Next step
+## 19. External APIs
+
+Wavelength owns catalog, charts, commissioning, and audio. External APIs are only for gaps we already designed ? not for streaming or generation.
+
+### 19.1 Locked (needed)
+
+| Need (already in spec) | Choice | Notes |
+|------------------------|--------|-------|
+| Upload / URL threat scan before publish | **VirusTotal** (free tier) or **Scanii** | Wire in Media/Partners ingest pipeline; fail closed or quarantine on positive |
+| Disposable / bad email at signup | **Kickbox** open API or **Disify** / **MailCheck.ai** | Complements Clerk; block throwaway accounts that game votes/charts |
+| IP reputation for abuse signals | **AbuseIPDB** (free tier) | Feeds Trust & Abuse alongside rate limits; not a sole ban oracle |
+
+### 19.2 Explicitly not locked (optional later ? do not block Phase 0)
+
+Useful to remember, not dependencies:
+
+- **MusicBrainz / Discogs / Last.fm / TheAudioDB / iTunes Search** ? homage metadata, human-artist shortlist enrichment, tags  
+- **Genrenator** ? brainstorm AI-native category names  
+- **Songlink / Odesli** ? cross-store links after a commission also ships elsewhere  
+- **Lyrics.ovh** ? lyrics only if rights-clear and titles match  
+- **Radio Browser** ? optional homage/radio rail  
+
+Do **not** use Spotify/Deezer/SoundCloud/etc. as Wavelength?s audio pipeline. Public file-host APIs are not for masters (stay on R2 + CDN).
+
+### 19.3 Already chosen outside public-apis list
+
+Clerk (AuthN), Stripe (payments), Cloudflare R2 + CDN/HLS (media), Expo push / email provider TBD at notification wiring time.
+
+---
+
+## 20. Next step
 
 After user approval of this gap-closed + security-updated spec: write an implementation plan (`writing-plans`) starting with Phase 0 backend foundation.

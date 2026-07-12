@@ -1,0 +1,28 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AbuseIpService } from './abuse-ip.service';
+import { AbuseIpDbAdapter } from './adapters/abuseipdb.adapter';
+import { NoopAbuseIpAdapter } from './adapters/noop-abuse-ip.adapter';
+import { ABUSE_IP } from './ports/abuse-ip.port';
+import { RateLimitGuard } from './rate-limit.guard';
+
+@Module({
+  imports: [ConfigModule],
+  providers: [
+    AbuseIpService,
+    RateLimitGuard,
+    {
+      provide: ABUSE_IP,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        if (config.get<string>('ABUSEIPDB_API_KEY')) {
+          return new AbuseIpDbAdapter(config);
+        }
+
+        return new NoopAbuseIpAdapter();
+      },
+    },
+  ],
+  exports: [AbuseIpService, RateLimitGuard],
+})
+export class TrustModule {}

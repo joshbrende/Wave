@@ -13,6 +13,7 @@ import {
   RequestWithPartner,
 } from './partner-api-key.guard';
 import { PartnersService } from './partners.service';
+import { RateLimit, RateLimitGuard } from '../trust/rate-limit.guard';
 
 export class PartnerIngestDto {
   @IsString()
@@ -45,6 +46,8 @@ export class PartnersController {
   constructor(private readonly partners: PartnersService) {}
 
   @Post('ingest')
+  @RateLimit({ limit: 10, windowSec: 60, keyPrefix: 'partner:ingest' })
+  @UseGuards(RateLimitGuard)
   ingest(@Req() request: RequestWithPartner, @Body() body: PartnerIngestDto) {
     if (!request.partner) {
       throw new UnauthorizedException();

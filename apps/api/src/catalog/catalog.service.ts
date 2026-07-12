@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Role, TrackStatus } from '@prisma/client';
+import { LedgerStatus, Role, TrackStatus } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -130,6 +130,35 @@ export class CatalogService {
       trackCount,
       publishedCount,
     };
+  }
+
+  async getCreatorPayouts(userId: string) {
+    const profile = await this.prisma.creatorProfile.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    const beneficiaryRefs = profile ? [null, userId, profile.id] : [null, userId];
+    const rows = await this.prisma.payoutLedgerEntry.groupBy({
+      by: ['status'],
+      where: {
+        beneficiary: 'creator',
+        OR: beneficiaryRefs.map((beneficiaryRef) => ({ beneficiaryRef })),
+      },
+      _sum: { amountCents: true },
+    });
+    const totals: Record<LedgerStatus, number> = {
+      [LedgerStatus.PENDING]: 0,
+      [LedgerStatus.PAYABLE]: 0,
+      [LedgerStatus.PAID]: 0,
+      [LedgerStatus.HELD]: 0,
+      [LedgerStatus.REFUNDED]: 0,
+    };
+
+    for (const row of rows) {
+      totals[row.status] = row._sum.amountCents ?? 0;
+    }
+
+    return { totals };
   }
 
   listCreatorInbox() {

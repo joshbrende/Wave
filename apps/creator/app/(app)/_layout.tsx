@@ -35,6 +35,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen name="library" options={{ title: 'Library' }} />
       <Tabs.Screen name="claims" options={{ title: 'Claims' }} />
       <Tabs.Screen name="stats" options={{ title: 'Stats' }} />
+      <Tabs.Screen name="payouts" options={{ title: 'Payouts' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );

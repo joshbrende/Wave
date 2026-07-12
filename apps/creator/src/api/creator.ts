@@ -55,6 +55,12 @@ export type CreatorStats = {
   publishedCount: number;
 };
 
+export type LedgerStatus = 'PENDING' | 'PAYABLE' | 'PAID' | 'HELD' | 'REFUNDED';
+
+export type CreatorPayouts = {
+  totals: Record<LedgerStatus, number>;
+};
+
 export function getMe(api: ApiClient) {
   return api<CurrentUser>('/v1/me');
 }
@@ -83,6 +89,10 @@ export function getCreatorInbox(api: ApiClient) {
 
 export function getCreatorStats(api: ApiClient) {
   return api<CreatorStats>('/v1/creator/stats');
+}
+
+export function getCreatorPayouts(api: ApiClient) {
+  return api<CreatorPayouts>('/v1/creator/payouts');
 }
 
 export function claimTrack(api: ApiClient, trackId: string) {

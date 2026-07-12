@@ -156,6 +156,73 @@ describe('CatalogService creator reads', () => {
     expect(prisma.track.count).not.toHaveBeenCalled();
   });
 
+  it('summarizes creator payout ledger totals by status', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      payoutLedgerEntry: {
+        groupBy: vi.fn().mockResolvedValue([
+          { status: 'PENDING', _sum: { amountCents: 1250 } },
+          { status: 'PAID', _sum: { amountCents: 4000 } },
+        ]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.getCreatorPayouts('user-1')).resolves.toEqual({
+      totals: {
+        PENDING: 1250,
+        PAYABLE: 0,
+        PAID: 4000,
+        HELD: 0,
+        REFUNDED: 0,
+      },
+    });
+    expect(prisma.payoutLedgerEntry.groupBy).toHaveBeenCalledWith({
+      by: ['status'],
+      where: {
+        beneficiary: 'creator',
+        OR: [
+          { beneficiaryRef: null },
+          { beneficiaryRef: 'user-1' },
+          { beneficiaryRef: 'creator-1' },
+        ],
+      },
+      _sum: { amountCents: true },
+    });
+  });
+
+  it('falls back to user-scoped creator payout entries without a creator profile', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+      payoutLedgerEntry: {
+        groupBy: vi.fn().mockResolvedValue([]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.getCreatorPayouts('user-1')).resolves.toEqual({
+      totals: {
+        PENDING: 0,
+        PAYABLE: 0,
+        PAID: 0,
+        HELD: 0,
+        REFUNDED: 0,
+      },
+    });
+    expect(prisma.payoutLedgerEntry.groupBy).toHaveBeenCalledWith({
+      by: ['status'],
+      where: {
+        beneficiary: 'creator',
+        OR: [{ beneficiaryRef: null }, { beneficiaryRef: 'user-1' }],
+      },
+      _sum: { amountCents: true },
+    });
+  });
+
   it('lists tracks for the current user creator profile', async () => {
     const prisma = {
       creatorProfile: {

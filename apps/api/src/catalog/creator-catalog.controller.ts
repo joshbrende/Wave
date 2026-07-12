@@ -30,6 +30,15 @@ export class CreatorCatalogController {
     return this.catalog.getCreatorStats(user.id);
   }
 
+  @Get('payouts')
+  getPayouts(@CurrentUser() user: CurrentUserPayload | undefined) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.catalog.getCreatorPayouts(user.id);
+  }
+
   @Get('inbox')
   listInbox(@CurrentUser() user: CurrentUserPayload | undefined) {
     if (!user?.id) {

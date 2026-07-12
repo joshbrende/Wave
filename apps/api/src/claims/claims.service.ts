@@ -41,6 +41,14 @@ export class ClaimsService {
       },
     });
 
+    if (existingVerified?.userId === userId) {
+      return {
+        status: 'verified',
+        trackId,
+        claimId: existingVerified.id,
+      };
+    }
+
     const outcome = nextClaimOutcome({
       hasPartnerAttribution: Boolean(track.creatorId),
       existingVerifiedClaim: Boolean(existingVerified),

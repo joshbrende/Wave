@@ -69,6 +69,31 @@ describe('ClaimsService.submitClaim', () => {
     });
     expect(prisma.claim.create).toHaveBeenCalledOnce();
   });
+
+  it('same user claims twice returns verified without contesting', async () => {
+    const { prisma, tracks } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never);
+
+    const first = await service.submitClaim('user-1', 'track-1');
+    const second = await service.submitClaim('user-1', 'track-1');
+
+    expect(first).toEqual({
+      status: 'verified',
+      trackId: 'track-1',
+      claimId: 'claim-1',
+    });
+    expect(second).toEqual({
+      status: 'verified',
+      trackId: 'track-1',
+      claimId: 'claim-1',
+    });
+    expect(tracks[0]).toMatchObject({
+      id: 'track-1',
+      status: 'ATTRIBUTED',
+      creatorId: 'creator-1',
+    });
+    expect(prisma.claim.create).toHaveBeenCalledOnce();
+  });
 });
 
 function createClaimsPrismaMock() {

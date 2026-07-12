@@ -6,14 +6,14 @@ export class DisposableEmailService {
   constructor(private readonly config: ConfigService) {}
 
   async isDisposable(email: string): Promise<boolean> {
+    const domain = email.split('@')[1]?.trim().toLowerCase();
+    if (!domain) {
+      return true;
+    }
+
     const provider = this.config.get<string>('DISPOSABLE_EMAIL_PROVIDER') ?? 'noop';
 
     if (provider !== 'kickbox') {
-      return false;
-    }
-
-    const domain = email.split('@')[1]?.trim().toLowerCase();
-    if (!domain) {
       return false;
     }
 

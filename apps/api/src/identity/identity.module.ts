@@ -9,6 +9,6 @@ import { IdentityService } from './identity.service';
   imports: [PrismaModule],
   controllers: [IdentityController],
   providers: [IdentityService, DisposableEmailService, ClerkAuthGuard],
-  exports: [IdentityService],
+  exports: [IdentityService, ClerkAuthGuard],
 })
 export class IdentityModule {}

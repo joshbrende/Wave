@@ -49,6 +49,12 @@ export type ClaimTrackResult =
   | { status: 'partner_attributed' }
   | { status: 'verified'; trackId: string; claimId?: string };
 
+export type CreatorStats = {
+  plays7d: number;
+  trackCount: number;
+  publishedCount: number;
+};
+
 export function getMe(api: ApiClient) {
   return api<CurrentUser>('/v1/me');
 }
@@ -73,6 +79,10 @@ export function getCreatorTracks(api: ApiClient) {
 
 export function getCreatorInbox(api: ApiClient) {
   return api<CreatorTrack[]>('/v1/creator/inbox');
+}
+
+export function getCreatorStats(api: ApiClient) {
+  return api<CreatorStats>('/v1/creator/stats');
 }
 
 export function claimTrack(api: ApiClient, trackId: string) {

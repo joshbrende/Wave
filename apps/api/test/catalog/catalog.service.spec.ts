@@ -96,6 +96,66 @@ describe('CatalogService.publishTrack', () => {
 });
 
 describe('CatalogService creator reads', () => {
+  it('summarizes seven-day plays and catalog counts for the current creator', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-12T20:00:00.000Z'));
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      playEvent: {
+        count: vi.fn().mockResolvedValue(8),
+      },
+      track: {
+        count: vi.fn().mockResolvedValueOnce(5).mockResolvedValueOnce(2),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.getCreatorStats('user-1')).resolves.toEqual({
+      plays7d: 8,
+      trackCount: 5,
+      publishedCount: 2,
+    });
+    expect(prisma.playEvent.count).toHaveBeenCalledWith({
+      where: {
+        counted: true,
+        createdAt: { gte: new Date('2026-07-05T20:00:00.000Z') },
+        track: { creatorId: 'creator-1' },
+      },
+    });
+    expect(prisma.track.count).toHaveBeenNthCalledWith(1, {
+      where: { creatorId: 'creator-1' },
+    });
+    expect(prisma.track.count).toHaveBeenNthCalledWith(2, {
+      where: { creatorId: 'creator-1', status: 'PUBLISHED' },
+    });
+    vi.useRealTimers();
+  });
+
+  it('returns zero stats when the user has no creator profile', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+      playEvent: {
+        count: vi.fn(),
+      },
+      track: {
+        count: vi.fn(),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.getCreatorStats('listener-1')).resolves.toEqual({
+      plays7d: 0,
+      trackCount: 0,
+      publishedCount: 0,
+    });
+    expect(prisma.playEvent.count).not.toHaveBeenCalled();
+    expect(prisma.track.count).not.toHaveBeenCalled();
+  });
+
   it('lists tracks for the current user creator profile', async () => {
     const prisma = {
       creatorProfile: {

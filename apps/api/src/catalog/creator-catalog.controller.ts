@@ -21,6 +21,15 @@ export class CreatorCatalogController {
     return this.catalog.listCreatorTracks(user.id);
   }
 
+  @Get('stats')
+  getStats(@CurrentUser() user: CurrentUserPayload | undefined) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.catalog.getCreatorStats(user.id);
+  }
+
   @Get('inbox')
   listInbox(@CurrentUser() user: CurrentUserPayload | undefined) {
     if (!user?.id) {

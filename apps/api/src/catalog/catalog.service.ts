@@ -91,6 +91,47 @@ export class CatalogService {
     });
   }
 
+  async getCreatorStats(userId: string) {
+    const profile = await this.prisma.creatorProfile.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!profile) {
+      return {
+        plays7d: 0,
+        trackCount: 0,
+        publishedCount: 0,
+      };
+    }
+
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [plays7d, trackCount, publishedCount] = await Promise.all([
+      this.prisma.playEvent.count({
+        where: {
+          counted: true,
+          createdAt: { gte: sevenDaysAgo },
+          track: { creatorId: profile.id },
+        },
+      }),
+      this.prisma.track.count({
+        where: { creatorId: profile.id },
+      }),
+      this.prisma.track.count({
+        where: {
+          creatorId: profile.id,
+          status: TrackStatus.PUBLISHED,
+        },
+      }),
+    ]);
+
+    return {
+      plays7d,
+      trackCount,
+      publishedCount,
+    };
+  }
+
   listCreatorInbox() {
     return this.prisma.track.findMany({
       where: { status: TrackStatus.UNCLAIMED },

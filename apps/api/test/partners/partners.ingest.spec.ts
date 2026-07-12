@@ -118,4 +118,32 @@ describe('PartnersService.ingest', () => {
     });
   });
 
+  it('rejects suspicious ingest request IPs', async () => {
+    const prisma = {
+      partnerIngestJob: {
+        upsert: vi.fn(),
+      },
+      track: {
+        findUnique: vi.fn(),
+        create: vi.fn(),
+      },
+    };
+    const abuseIp = {
+      isSuspicious: vi.fn(async () => true),
+    };
+    const partners = new PartnersService(prisma as never, abuseIp as never);
+
+    await expect(
+      partners.ingest(
+        'partner-1',
+        {
+          externalId: 'ext-1',
+          title: 'Neon Pulse',
+          objectKey: 'partners/p1/ext-1/audio.wav',
+        },
+        '203.0.113.10',
+      ),
+    ).rejects.toThrow('Suspicious request IP');
+    expect(prisma.partnerIngestJob.upsert).not.toHaveBeenCalled();
+  });
 });

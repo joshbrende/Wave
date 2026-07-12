@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, TrackStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AbuseIpService } from '../trust/abuse-ip.service';
 
 export type PartnerIngestInput = {
   externalId: string;
@@ -17,12 +18,18 @@ export type PartnerIngestResult = {
 
 @Injectable()
 export class PartnersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly abuseIp?: AbuseIpService,
+  ) {}
 
   async ingest(
     partnerId: string,
     input: PartnerIngestInput,
+    requestIp?: string,
   ): Promise<PartnerIngestResult> {
+    await this.rejectSuspiciousIp(requestIp);
+
     await this.prisma.partnerIngestJob.upsert({
       where: {
         partnerId_externalId: {
@@ -124,5 +131,15 @@ export class PartnersService {
     });
 
     return user?.creatorProfile?.id;
+  }
+
+  private async rejectSuspiciousIp(requestIp?: string) {
+    if (!requestIp || !this.abuseIp) {
+      return;
+    }
+
+    if (await this.abuseIp.isSuspicious(requestIp)) {
+      throw new ForbiddenException('Suspicious request IP');
+    }
   }
 }

@@ -53,6 +53,6 @@ export class PartnersController {
       throw new UnauthorizedException();
     }
 
-    return this.partners.ingest(request.partner.id, body);
+    return this.partners.ingest(request.partner.id, body, request.ip);
   }
 }

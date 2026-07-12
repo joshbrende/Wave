@@ -15,7 +15,10 @@ import { RateLimitGuard } from './rate-limit.guard';
       provide: ABUSE_IP,
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        if (config.get<string>('ABUSEIPDB_API_KEY')) {
+        if (
+          config.get<string>('ABUSE_IP_PROVIDER') === 'abuseipdb' &&
+          config.get<string>('ABUSEIPDB_API_KEY')
+        ) {
           return new AbuseIpDbAdapter(config);
         }
 

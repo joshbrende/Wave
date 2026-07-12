@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { PlaybackService, isCountedPlay } from '../../src/playback/playback.service';
 
@@ -146,6 +150,28 @@ describe('PlaybackService.recordEvent', () => {
     });
     expect(prisma.playEvent.create).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+
+  it('rejects suspicious playback event IPs', async () => {
+    const { prisma, media } = createPlaybackPrismaMock();
+    const abuseIp = {
+      isSuspicious: vi.fn(async () => true),
+    };
+    const service = new PlaybackService(
+      prisma as never,
+      media as never,
+      abuseIp as never,
+    );
+
+    await expect(
+      service.recordEvent({
+        userId: 'user-1',
+        trackId: 'track-1',
+        progressMs: 30_000,
+        requestIp: '203.0.113.10',
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.playEvent.create).not.toHaveBeenCalled();
   });
 });
 

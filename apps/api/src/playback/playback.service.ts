@@ -1,6 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { MediaService } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AbuseIpService } from '../trust/abuse-ip.service';
 
 const PLAYBACK_SESSION_TTL_MS = 15 * 60 * 1000;
 const RECENT_PLAY_EVENT_MS = 30 * 1000;
@@ -18,6 +24,7 @@ export type RecordEventInput = {
   trackId: string;
   progressMs: number;
   deviceHash?: string;
+  requestIp?: string;
 };
 
 export type RecordEventResult = {
@@ -38,6 +45,7 @@ export class PlaybackService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
+    private readonly abuseIp?: AbuseIpService,
   ) {}
 
   async createSession(
@@ -77,6 +85,8 @@ export class PlaybackService {
   }
 
   async recordEvent(input: RecordEventInput): Promise<RecordEventResult> {
+    await this.rejectSuspiciousIp(input.requestIp);
+
     const track = await this.prisma.track.findUnique({
       where: { id: input.trackId },
     });
@@ -134,5 +144,15 @@ export class PlaybackService {
       counted: event.counted,
       progressMs: event.progressMs,
     };
+  }
+
+  private async rejectSuspiciousIp(requestIp?: string) {
+    if (!requestIp || !this.abuseIp) {
+      return;
+    }
+
+    if (await this.abuseIp.isSuspicious(requestIp)) {
+      throw new ForbiddenException('Suspicious request IP');
+    }
   }
 }

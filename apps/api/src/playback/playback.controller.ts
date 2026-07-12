@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Post,
+  Req,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -60,6 +61,7 @@ export class PlaybackController {
   @UseGuards(RateLimitGuard)
   recordEvent(
     @CurrentUser() user: CurrentUserPayload | undefined,
+    @Req() request: { ip?: string },
     @Body() body: RecordPlaybackEventDto,
   ) {
     if (!user?.id) {
@@ -71,6 +73,7 @@ export class PlaybackController {
       trackId: body.trackId,
       progressMs: body.progressMs,
       deviceHash: body.deviceHash,
+      requestIp: request.ip,
     });
   }
 }

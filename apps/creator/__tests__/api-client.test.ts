@@ -5,7 +5,7 @@ const fetchMock = jest.fn();
 describe('createApiClient', () => {
   beforeEach(() => {
     fetchMock.mockReset();
-    global.fetch = fetchMock;
+    globalThis.fetch = fetchMock;
   });
 
   test('builds URL and sends Clerk bearer token', async () => {

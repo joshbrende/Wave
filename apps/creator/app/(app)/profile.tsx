@@ -162,6 +162,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -182,11 +183,13 @@ const styles = StyleSheet.create({
   },
   copy: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.body,
     fontSize: 16,
     lineHeight: 24,
   },
   displayName: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -196,12 +199,14 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.body,
     fontSize: 16,
     paddingHorizontal: tokens.space.md,
     paddingVertical: tokens.space.md,
   },
   label: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.display,
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 1,
@@ -215,6 +220,7 @@ const styles = StyleSheet.create({
   },
   message: {
     color: tokens.colors.yellow,
+    fontFamily: tokens.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -223,6 +229,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 32,
     fontWeight: '800',
   },

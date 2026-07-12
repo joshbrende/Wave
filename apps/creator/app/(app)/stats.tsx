@@ -81,6 +81,7 @@ const styles = StyleSheet.create({
   },
   copy: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.body,
     fontSize: 16,
     lineHeight: 24,
   },
@@ -91,6 +92,7 @@ const styles = StyleSheet.create({
   },
   label: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.display,
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 1,
@@ -98,6 +100,7 @@ const styles = StyleSheet.create({
   },
   message: {
     color: tokens.colors.yellow,
+    fontFamily: tokens.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -119,11 +122,13 @@ const styles = StyleSheet.create({
   },
   title: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 32,
     fontWeight: '800',
   },
   value: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 36,
     fontWeight: '900',
   },

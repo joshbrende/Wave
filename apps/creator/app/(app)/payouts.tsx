@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/clerk-expo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { createApiClient } from '../../src/api/client';
 import { CreatorPayouts, LedgerStatus, getCreatorPayouts } from '../../src/api/creator';
@@ -59,6 +59,10 @@ export default function PayoutsScreen() {
       <Text style={styles.copy}>
         Track creator ledger totals while Stripe Connect onboarding is being prepared.
       </Text>
+      <Text style={styles.note}>
+        Wavelength tracks are AI-origin by design. Payouts are scoped to verified creator attribution,
+        not generated personas.
+      </Text>
 
       <View style={styles.alert}>
         <Text style={styles.alertTitle}>Stripe Connect coming next</Text>
@@ -66,7 +70,10 @@ export default function PayoutsScreen() {
           This phase shows payout readiness only. Connect onboarding will unlock transfers after
           verification.
         </Text>
-        <Pressable style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
+        <Pressable
+          onPress={() => Alert.alert('Coming soon', 'Stripe Connect lands in a follow-up.')}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
           <Text style={styles.buttonText}>Connect with Stripe</Text>
         </Pressable>
       </View>
@@ -99,6 +106,7 @@ const styles = StyleSheet.create({
   },
   alertTitle: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -116,6 +124,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 15,
     fontWeight: '800',
   },
@@ -136,11 +145,13 @@ const styles = StyleSheet.create({
   },
   copy: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.body,
     fontSize: 16,
     lineHeight: 24,
   },
   label: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.display,
     fontSize: 14,
     fontWeight: '800',
     letterSpacing: 1,
@@ -148,6 +159,13 @@ const styles = StyleSheet.create({
   },
   message: {
     color: tokens.colors.yellow,
+    fontFamily: tokens.fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  note: {
+    color: tokens.colors.yellow,
+    fontFamily: tokens.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -161,11 +179,13 @@ const styles = StyleSheet.create({
   },
   title: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 32,
     fontWeight: '800',
   },
   value: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 22,
     fontWeight: '900',
   },

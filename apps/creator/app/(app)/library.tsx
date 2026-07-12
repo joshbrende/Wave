@@ -105,6 +105,7 @@ const styles = StyleSheet.create({
   },
   copy: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.body,
     fontSize: 16,
     lineHeight: 24,
   },
@@ -118,16 +119,19 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 20,
     fontWeight: '800',
   },
   message: {
     color: tokens.colors.yellow,
+    fontFamily: tokens.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
   title: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 32,
     fontWeight: '800',
   },

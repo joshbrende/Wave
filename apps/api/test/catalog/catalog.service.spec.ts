@@ -94,3 +94,87 @@ describe('CatalogService.publishTrack', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('CatalogService creator reads', () => {
+  it('lists tracks for the current user creator profile', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-1',
+            title: 'Neon Pulse',
+            status: 'ATTRIBUTED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-12T00:00:00.000Z'),
+          },
+        ]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.listCreatorTracks('user-1')).resolves.toEqual([
+      expect.objectContaining({
+        id: 'track-1',
+        title: 'Neon Pulse',
+        status: 'ATTRIBUTED',
+      }),
+    ]);
+    expect(prisma.track.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { creatorId: 'creator-1' },
+        orderBy: { createdAt: 'desc' },
+      }),
+    );
+  });
+
+  it('returns no library tracks when the user has no creator profile', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+      track: {
+        findMany: vi.fn(),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.listCreatorTracks('listener-1')).resolves.toEqual([]);
+    expect(prisma.track.findMany).not.toHaveBeenCalled();
+  });
+
+  it('lists the recent unclaimed creator inbox', async () => {
+    const prisma = {
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-2',
+            title: 'Warehouse Dawn',
+            status: 'UNCLAIMED',
+            aiOrigin: true,
+            partner: { name: 'Arcade FM', brandingName: 'Arcade' },
+            createdAt: new Date('2026-07-12T00:00:00.000Z'),
+          },
+        ]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.listCreatorInbox()).resolves.toEqual([
+      expect.objectContaining({
+        id: 'track-2',
+        title: 'Warehouse Dawn',
+        status: 'UNCLAIMED',
+      }),
+    ]);
+    expect(prisma.track.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: 'UNCLAIMED' },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+    );
+  });
+});

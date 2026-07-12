@@ -59,4 +59,58 @@ export class CatalogService {
 
     return published;
   }
+
+  async listCreatorTracks(userId: string) {
+    const profile = await this.prisma.creatorProfile.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!profile) {
+      return [];
+    }
+
+    return this.prisma.track.findMany({
+      where: { creatorId: profile.id },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        aiOrigin: true,
+        createdAt: true,
+        partner: {
+          select: {
+            id: true,
+            name: true,
+            brandingName: true,
+            slug: true,
+          },
+        },
+      },
+    });
+  }
+
+  listCreatorInbox() {
+    return this.prisma.track.findMany({
+      where: { status: TrackStatus.UNCLAIMED },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        aiOrigin: true,
+        createdAt: true,
+        partner: {
+          select: {
+            id: true,
+            name: true,
+            brandingName: true,
+            slug: true,
+          },
+        },
+      },
+    });
+  }
 }

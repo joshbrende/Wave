@@ -7,7 +7,7 @@ Backend API for Wavelength, an AI music streaming platform.
 ```bash
 cd apps/api
 npm install
-cp ../../.env.example ../../.env   # configure as needed
+cp ../../.env.example .env   # configure as needed
 ```
 
 ## Development

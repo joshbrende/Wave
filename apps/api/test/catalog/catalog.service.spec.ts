@@ -156,7 +156,7 @@ describe('CatalogService creator reads', () => {
     expect(prisma.track.count).not.toHaveBeenCalled();
   });
 
-  it('summarizes creator payout ledger totals by status', async () => {
+  it('summarizes creator payout ledger totals by status without counting null refs', async () => {
     const prisma = {
       creatorProfile: {
         findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
@@ -183,11 +183,7 @@ describe('CatalogService creator reads', () => {
       by: ['status'],
       where: {
         beneficiary: 'creator',
-        OR: [
-          { beneficiaryRef: null },
-          { beneficiaryRef: 'user-1' },
-          { beneficiaryRef: 'creator-1' },
-        ],
+        beneficiaryRef: { in: ['user-1', 'creator-1'] },
       },
       _sum: { amountCents: true },
     });
@@ -217,7 +213,7 @@ describe('CatalogService creator reads', () => {
       by: ['status'],
       where: {
         beneficiary: 'creator',
-        OR: [{ beneficiaryRef: null }, { beneficiaryRef: 'user-1' }],
+        beneficiaryRef: { in: ['user-1'] },
       },
       _sum: { amountCents: true },
     });

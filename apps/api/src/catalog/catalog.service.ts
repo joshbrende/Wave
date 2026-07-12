@@ -137,12 +137,12 @@ export class CatalogService {
       where: { userId },
       select: { id: true },
     });
-    const beneficiaryRefs = profile ? [null, userId, profile.id] : [null, userId];
+    const beneficiaryRefs = profile ? [userId, profile.id] : [userId];
     const rows = await this.prisma.payoutLedgerEntry.groupBy({
       by: ['status'],
       where: {
         beneficiary: 'creator',
-        OR: beneficiaryRefs.map((beneficiaryRef) => ({ beneficiaryRef })),
+        beneficiaryRef: { in: beneficiaryRefs },
       },
       _sum: { amountCents: true },
     });

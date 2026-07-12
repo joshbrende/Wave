@@ -39,6 +39,7 @@ describe('PayoutLedgerService.recordAllocation', () => {
           sourceType: 'play_event',
           sourceId: 'play-1',
           beneficiary: 'creator',
+          beneficiaryRef: null,
           amountCents: 601,
           status: 'PENDING',
         },
@@ -46,6 +47,7 @@ describe('PayoutLedgerService.recordAllocation', () => {
           sourceType: 'play_event',
           sourceId: 'play-1',
           beneficiary: 'partner',
+          beneficiaryRef: null,
           amountCents: 200,
           status: 'PENDING',
         },
@@ -53,6 +55,7 @@ describe('PayoutLedgerService.recordAllocation', () => {
           sourceType: 'play_event',
           sourceId: 'play-1',
           beneficiary: 'platform',
+          beneficiaryRef: null,
           amountCents: 200,
           status: 'PENDING',
         },
@@ -79,6 +82,7 @@ describe('PayoutLedgerService.recordAllocation', () => {
         sourceType: 'boost_purchase',
         sourceId: 'boost-1',
         beneficiary: 'artist',
+        beneficiaryRef: null,
         amountCents: 250,
         status: 'PENDING',
       },
@@ -86,9 +90,36 @@ describe('PayoutLedgerService.recordAllocation', () => {
         sourceType: 'boost_purchase',
         sourceId: 'boost-1',
         beneficiary: 'platform',
+        beneficiaryRef: null,
         amountCents: 749,
         status: 'PENDING',
       },
     ]);
+  });
+
+  it('records the creator beneficiary ref when provided', async () => {
+    prisma.splitTable.findFirst.mockResolvedValue(null);
+    const service = new PayoutLedgerService(prisma as never);
+
+    await service.recordAllocation('play_event', 'play-1', 1000, 'streaming', {
+      creator: 'creator-1',
+    });
+
+    expect(prisma.payoutLedgerEntry.createMany).toHaveBeenCalledWith({
+      data: expect.arrayContaining([
+        expect.objectContaining({
+          beneficiary: 'creator',
+          beneficiaryRef: 'creator-1',
+        }),
+        expect.objectContaining({
+          beneficiary: 'partner',
+          beneficiaryRef: null,
+        }),
+        expect.objectContaining({
+          beneficiary: 'platform',
+          beneficiaryRef: null,
+        }),
+      ]),
+    });
   });
 });

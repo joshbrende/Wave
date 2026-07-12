@@ -9,8 +9,13 @@ export type PayoutLedgerLine = {
   sourceType: string;
   sourceId: string;
   beneficiary: SplitRule['beneficiary'];
+  beneficiaryRef: string | null;
   amountCents: number;
   status: LedgerStatus;
+};
+
+type PayoutLedgerRefs = {
+  creator?: string;
 };
 
 @Injectable()
@@ -22,6 +27,7 @@ export class PayoutLedgerService {
     sourceId: string,
     totalCents: number,
     splitName: SplitName,
+    refs?: PayoutLedgerRefs,
   ): Promise<PayoutLedgerLine[]> {
     const splitTable = await this.prisma.splitTable.findFirst({
       where: {
@@ -34,6 +40,7 @@ export class PayoutLedgerService {
       sourceType,
       sourceId,
       beneficiary: line.beneficiary,
+      beneficiaryRef: line.beneficiary === 'creator' ? refs?.creator ?? null : null,
       amountCents: line.amountCents,
       status: LedgerStatus.PENDING,
     }));

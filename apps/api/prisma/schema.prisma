@@ -120,7 +120,7 @@ model Track {
   chartEntries      ChartEntry[]
 
   @@index([status])
-  @@index([partnerId, partnerExternalId])
+  @@unique([partnerId, partnerExternalId])
 }
 
 model TrackCategory {

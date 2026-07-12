@@ -16,12 +16,14 @@ describe('PartnersService.ingest', () => {
         upsert: vi.fn(),
       },
       track: {
-        findFirst: vi.fn(async ({ where }) => {
+        findUnique: vi.fn(async ({ where }) => {
+          const { partnerId, partnerExternalId } =
+            where.partnerId_partnerExternalId;
           return (
             tracks.find(
               (track) =>
-                track.partnerId === where.partnerId &&
-                track.partnerExternalId === where.partnerExternalId,
+                track.partnerId === partnerId &&
+                track.partnerExternalId === partnerExternalId,
             ) ?? null
           );
         }),

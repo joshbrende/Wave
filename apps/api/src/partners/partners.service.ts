@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { TrackStatus } from '@prisma/client';
+import { Prisma, TrackStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type PartnerIngestInput = {
@@ -43,10 +43,12 @@ export class PartnersService {
       },
     });
 
-    const existingTrack = await this.prisma.track.findFirst({
+    const existingTrack = await this.prisma.track.findUnique({
       where: {
-        partnerId,
-        partnerExternalId: input.externalId,
+        partnerId_partnerExternalId: {
+          partnerId,
+          partnerExternalId: input.externalId,
+        },
       },
     });
 
@@ -57,20 +59,45 @@ export class PartnersService {
       };
     }
 
-    const track = await this.prisma.track.create({
-      data: {
-        partnerId,
-        partnerExternalId: input.externalId,
-        title: input.title,
-        durationMs: input.durationMs,
-        objectKey: input.objectKey,
-        status: TrackStatus.UNCLAIMED,
-      },
-    });
+    try {
+      const track = await this.prisma.track.create({
+        data: {
+          partnerId,
+          partnerExternalId: input.externalId,
+          title: input.title,
+          durationMs: input.durationMs,
+          objectKey: input.objectKey,
+          status: TrackStatus.UNCLAIMED,
+        },
+      });
 
-    return {
-      trackId: track.id,
-      status: track.status,
-    };
+      return {
+        trackId: track.id,
+        status: track.status,
+      };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const racedTrack = await this.prisma.track.findUnique({
+          where: {
+            partnerId_partnerExternalId: {
+              partnerId,
+              partnerExternalId: input.externalId,
+            },
+          },
+        });
+
+        if (racedTrack) {
+          return {
+            trackId: racedTrack.id,
+            status: racedTrack.status,
+          };
+        }
+      }
+
+      throw error;
+    }
   }
 }

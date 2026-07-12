@@ -2,6 +2,8 @@
 
 Backend API for Wavelength, an AI music streaming platform. The Phase 0 API is a NestJS service in `apps/api` with Prisma/Postgres persistence, optional Redis-backed queues/rate limits, Clerk auth, partner ingest, playback, media, catalog, charts, billing, claims, notifications, trust, and admin endpoints.
 
+The Phase 1 creator app lives in `apps/creator`. See `apps/creator/README.md` for the Expo runbook, required public environment variables, and creator app test/typecheck commands.
+
 ## Requirements
 
 - Node.js 20 or newer

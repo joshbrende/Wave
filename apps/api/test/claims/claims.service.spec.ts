@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { nextClaimOutcome } from '../../src/claims/claims.service';
+import { describe, it, expect, vi } from 'vitest';
+import { ClaimsService, nextClaimOutcome } from '../../src/claims/claims.service';
 
 describe('nextClaimOutcome', () => {
   it('partner preattribution beats unverified claim → attribute_to_partner_creator', () => {
@@ -26,3 +26,122 @@ describe('nextClaimOutcome', () => {
     expect(outcome).toBe('contested');
   });
 });
+
+describe('ClaimsService.submitClaim', () => {
+  it('first claim verifies and attributes the track', async () => {
+    const { claims, prisma, tracks } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never);
+
+    const result = await service.submitClaim('user-1', 'track-1');
+
+    expect(result).toEqual({
+      status: 'verified',
+      trackId: 'track-1',
+      claimId: 'claim-1',
+    });
+    expect(claims).toEqual([
+      {
+        id: 'claim-1',
+        trackId: 'track-1',
+        userId: 'user-1',
+        status: 'VERIFIED',
+      },
+    ]);
+    expect(tracks[0]).toMatchObject({
+      id: 'track-1',
+      status: 'ATTRIBUTED',
+      creatorId: 'creator-1',
+    });
+  });
+
+  it('second claim contests the track', async () => {
+    const { prisma, tracks } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never);
+
+    await service.submitClaim('user-1', 'track-1');
+    const result = await service.submitClaim('user-2', 'track-1');
+
+    expect(result).toEqual({ status: 'contested' });
+    expect(tracks[0]).toMatchObject({
+      id: 'track-1',
+      status: 'CONTESTED',
+      creatorId: 'creator-1',
+    });
+    expect(prisma.claim.create).toHaveBeenCalledOnce();
+  });
+});
+
+function createClaimsPrismaMock() {
+  const tracks = [
+    {
+      id: 'track-1',
+      title: 'Neon Pulse',
+      status: 'UNCLAIMED',
+      creatorId: null as string | null,
+    },
+  ];
+  const creatorProfiles: Array<{ id: string; userId: string }> = [];
+  const claims: Array<{
+    id: string;
+    trackId: string;
+    userId: string;
+    status: 'VERIFIED';
+  }> = [];
+
+  const prisma = {
+    track: {
+      findUnique: vi.fn(async ({ where }) => {
+        return tracks.find((track) => track.id === where.id) ?? null;
+      }),
+      update: vi.fn(async ({ where, data }) => {
+        const track = tracks.find((candidate) => candidate.id === where.id);
+        if (!track) {
+          return null;
+        }
+
+        Object.assign(track, data);
+        return track;
+      }),
+    },
+    claim: {
+      findFirst: vi.fn(async ({ where }) => {
+        return (
+          claims.find(
+            (claim) =>
+              claim.trackId === where.trackId && claim.status === where.status,
+          ) ?? null
+        );
+      }),
+      create: vi.fn(async ({ data }) => {
+        const claim = {
+          id: `claim-${claims.length + 1}`,
+          trackId: data.trackId,
+          userId: data.userId,
+          status: data.status,
+        };
+
+        claims.push(claim);
+        return claim;
+      }),
+    },
+    creatorProfile: {
+      upsert: vi.fn(async ({ where, create }) => {
+        const existing = creatorProfiles.find(
+          (profile) => profile.userId === where.userId,
+        );
+        if (existing) {
+          return existing;
+        }
+
+        const profile = {
+          id: `creator-${creatorProfiles.length + 1}`,
+          userId: create.userId,
+        };
+        creatorProfiles.push(profile);
+        return profile;
+      }),
+    },
+  };
+
+  return { claims, creatorProfiles, prisma, tracks };
+}

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ClaimsModule } from './claims/claims.module';
 import { HealthController } from './health/health.controller';
 import { IdentityModule } from './identity/identity.module';
 import { MediaModule } from './media/media.module';
@@ -12,6 +13,7 @@ import { PrismaModule } from './prisma/prisma.module';
       isGlobal: true,
       envFilePath: ['.env', '../../.env'],
     }),
+    ClaimsModule,
     IdentityModule,
     MediaModule,
     PartnersModule,

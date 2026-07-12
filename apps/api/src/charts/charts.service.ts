@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, OnModuleDestroy } from '@nestjs/common';
 import { TrackStatus } from '@prisma/client';
 import Redis from 'ioredis';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { computeChartScore } from './chart-score';
 
@@ -10,7 +11,10 @@ type RecomputeResult = { snapshotId: string } | { frozen: true };
 export class ChartsService implements OnModuleDestroy {
   private readonly redis: Redis | undefined;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {
     if (process.env.REDIS_URL) {
       this.redis = new Redis(process.env.REDIS_URL, {
         maxRetriesPerRequest: 1,
@@ -105,6 +109,11 @@ export class ChartsService implements OnModuleDestroy {
       select: {
         id: true,
       },
+    });
+    await this.notifications.publish({
+      type: 'chart.snapshot.ready',
+      chartSlug: slug,
+      snapshotId: snapshot.id,
     });
     const topEntry = rankedEntries[0];
 

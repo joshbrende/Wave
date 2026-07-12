@@ -17,6 +17,9 @@ describe('ChartsService', () => {
       create: vi.fn(),
     },
   };
+  const notifications = {
+    publish: vi.fn(),
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -40,7 +43,7 @@ describe('ChartsService', () => {
     ]);
     prisma.chartSnapshot.create.mockResolvedValue({ id: 'snapshot-1' });
 
-    const service = new ChartsService(prisma as never);
+    const service = new ChartsService(prisma as never, notifications as never);
 
     await expect(service.recompute('global')).resolves.toEqual({
       snapshotId: 'snapshot-1',
@@ -87,6 +90,11 @@ describe('ChartsService', () => {
     expect(prisma.track.update).toHaveBeenCalledWith({
       where: { id: 'track-high' },
       data: { status: 'COMMISSION_ELIGIBLE' },
+    });
+    expect(notifications.publish).toHaveBeenCalledWith({
+      type: 'chart.snapshot.ready',
+      chartSlug: 'global',
+      snapshotId: 'snapshot-1',
     });
   });
 });

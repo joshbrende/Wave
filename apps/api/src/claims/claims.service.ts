@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ClaimStatus, TrackStatus } from '@prisma/client';
+import { ClaimStatus, Prisma, TrackStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type ClaimOutcome = 'attribute_to_partner_creator' | 'verify_claim' | 'contested';
@@ -34,7 +34,88 @@ export class ClaimsService {
       throw new NotFoundException('Track not found');
     }
 
-    const existingVerified = await this.prisma.claim.findFirst({
+    return this.prisma.$transaction(async (tx) => {
+      const existingVerified = await tx.claim.findFirst({
+        where: {
+          trackId,
+          status: ClaimStatus.VERIFIED,
+        },
+      });
+
+      if (existingVerified?.userId === userId) {
+        return {
+          status: 'verified',
+          trackId,
+          claimId: existingVerified.id,
+        };
+      }
+
+      const outcome = nextClaimOutcome({
+        hasPartnerAttribution: Boolean(track.creatorId),
+        existingVerifiedClaim: Boolean(existingVerified),
+      });
+
+      if (outcome === 'contested') {
+        await tx.track.update({
+          where: { id: trackId },
+          data: { status: TrackStatus.CONTESTED },
+        });
+
+        return { status: 'contested' };
+      }
+
+      if (outcome === 'attribute_to_partner_creator') {
+        return { status: 'partner_attributed' };
+      }
+
+      const profile = await tx.creatorProfile.upsert({
+        where: { userId },
+        create: { userId },
+        update: {},
+      });
+
+      try {
+        const claim = await tx.claim.create({
+          data: {
+            trackId,
+            userId,
+            status: ClaimStatus.VERIFIED,
+            resolvedAt: new Date(),
+          },
+        });
+
+        await tx.track.update({
+          where: { id: trackId },
+          data: {
+            status: TrackStatus.ATTRIBUTED,
+            creatorId: profile.id,
+          },
+        });
+
+        return {
+          status: 'verified',
+          trackId,
+          claimId: claim.id,
+        };
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ) {
+          return this.resolveVerifiedClaimRace(tx, userId, trackId);
+        }
+
+        throw error;
+      }
+    });
+  }
+
+  private async resolveVerifiedClaimRace(
+    tx: Pick<PrismaService, 'claim' | 'track'>,
+    userId: string,
+    trackId: string,
+  ): Promise<SubmitClaimResult> {
+    const existingVerified = await tx.claim.findFirst({
       where: {
         trackId,
         status: ClaimStatus.VERIFIED,
@@ -49,13 +130,8 @@ export class ClaimsService {
       };
     }
 
-    const outcome = nextClaimOutcome({
-      hasPartnerAttribution: Boolean(track.creatorId),
-      existingVerifiedClaim: Boolean(existingVerified),
-    });
-
-    if (outcome === 'contested') {
-      await this.prisma.track.update({
+    if (existingVerified) {
+      await tx.track.update({
         where: { id: trackId },
         data: { status: TrackStatus.CONTESTED },
       });
@@ -63,36 +139,6 @@ export class ClaimsService {
       return { status: 'contested' };
     }
 
-    if (outcome === 'attribute_to_partner_creator') {
-      return { status: 'partner_attributed' };
-    }
-
-    const profile = await this.prisma.creatorProfile.upsert({
-      where: { userId },
-      create: { userId },
-      update: {},
-    });
-    const claim = await this.prisma.claim.create({
-      data: {
-        trackId,
-        userId,
-        status: ClaimStatus.VERIFIED,
-        resolvedAt: new Date(),
-      },
-    });
-
-    await this.prisma.track.update({
-      where: { id: trackId },
-      data: {
-        status: TrackStatus.ATTRIBUTED,
-        creatorId: profile.id,
-      },
-    });
-
-    return {
-      status: 'verified',
-      trackId,
-      claimId: claim.id,
-    };
+    throw new Error('Verified claim race could not be resolved');
   }
 }

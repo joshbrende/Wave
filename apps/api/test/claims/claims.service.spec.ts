@@ -94,6 +94,28 @@ describe('ClaimsService.submitClaim', () => {
     });
     expect(prisma.claim.create).toHaveBeenCalledOnce();
   });
+
+  it('re-checks verified claims inside the transaction before creating', async () => {
+    const { prisma, claims } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never);
+
+    prisma.$transaction.mockImplementationOnce(async (callback) => {
+      claims.push({
+        id: 'claim-existing',
+        trackId: 'track-1',
+        userId: 'user-2',
+        status: 'VERIFIED',
+      });
+
+      return callback(prisma);
+    });
+
+    const result = await service.submitClaim('user-1', 'track-1');
+
+    expect(result).toEqual({ status: 'contested' });
+    expect(prisma.claim.create).not.toHaveBeenCalled();
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
+  });
 });
 
 function createClaimsPrismaMock() {
@@ -114,6 +136,7 @@ function createClaimsPrismaMock() {
   }> = [];
 
   const prisma = {
+    $transaction: vi.fn(async (callback) => callback(prisma)),
     track: {
       findUnique: vi.fn(async ({ where }) => {
         return tracks.find((track) => track.id === where.id) ?? null;

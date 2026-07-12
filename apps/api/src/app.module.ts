@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
+import { AdminModule } from './admin/admin.module';
 import { BillingModule } from './billing/billing.module';
+import { CatalogModule } from './catalog/catalog.module';
 import { ChartsModule } from './charts/charts.module';
 import { ClaimsModule } from './claims/claims.module';
 import { HealthController } from './health/health.controller';
@@ -11,6 +13,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { PartnersModule } from './partners/partners.module';
 import { PlaybackModule } from './playback/playback.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { TrustModule } from './trust/trust.module';
 
 const redisEnabled = Boolean(process.env.REDIS_URL);
 
@@ -30,14 +33,17 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
         ]
       : []),
     BillingModule,
+    CatalogModule,
     ChartsModule,
     ClaimsModule,
+    AdminModule,
     IdentityModule,
     MediaModule,
     NotificationsModule,
     PartnersModule,
     PlaybackModule,
     PrismaModule,
+    TrustModule,
   ],
   controllers: [HealthController],
 })

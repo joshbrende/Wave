@@ -23,6 +23,7 @@ const styles = StyleSheet.create({
   },
   kicker: {
     color: tokens.colors.yellow,
+    fontFamily: tokens.fonts.body,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.8,
@@ -30,11 +31,13 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: tokens.colors.beige,
+    fontFamily: tokens.fonts.body,
     fontSize: 16,
     lineHeight: 24,
   },
   title: {
     color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
     fontSize: 40,
     fontWeight: '900',
     letterSpacing: -1,

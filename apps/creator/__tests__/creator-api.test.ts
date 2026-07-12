@@ -1,4 +1,11 @@
-import { getMe, upsertCreatorProfile } from '../src/api/creator';
+import {
+  claimTrack,
+  getCreatorInbox,
+  getCreatorTracks,
+  getMe,
+  publishTrack,
+  upsertCreatorProfile,
+} from '../src/api/creator';
 
 describe('creator API helpers', () => {
   test('loads the current user profile', async () => {
@@ -37,6 +44,43 @@ describe('creator API helpers', () => {
         bio: 'Synth maker',
         dayJob: 'Night bus mechanic',
       }),
+    });
+  });
+
+  test('loads library and inbox tracks', async () => {
+    const api = jest
+      .fn()
+      .mockResolvedValueOnce([{ id: 'track-1', title: 'Neon Pulse' }])
+      .mockResolvedValueOnce([{ id: 'track-2', title: 'Warehouse Dawn' }]);
+
+    await expect(getCreatorTracks(api)).resolves.toEqual([
+      expect.objectContaining({ id: 'track-1' }),
+    ]);
+    await expect(getCreatorInbox(api)).resolves.toEqual([
+      expect.objectContaining({ id: 'track-2' }),
+    ]);
+    expect(api).toHaveBeenNthCalledWith(1, '/v1/creator/tracks');
+    expect(api).toHaveBeenNthCalledWith(2, '/v1/creator/inbox');
+  });
+
+  test('claims and publishes tracks', async () => {
+    const api = jest
+      .fn()
+      .mockResolvedValueOnce({ status: 'verified', trackId: 'track-1' })
+      .mockResolvedValueOnce({ id: 'track-1', status: 'PUBLISHED' });
+
+    await expect(claimTrack(api, 'track-1')).resolves.toMatchObject({
+      status: 'verified',
+    });
+    await expect(publishTrack(api, 'track-1')).resolves.toMatchObject({
+      status: 'PUBLISHED',
+    });
+    expect(api).toHaveBeenNthCalledWith(1, '/v1/claims', {
+      method: 'POST',
+      body: JSON.stringify({ trackId: 'track-1' }),
+    });
+    expect(api).toHaveBeenNthCalledWith(2, '/v1/catalog/tracks/track-1/publish', {
+      method: 'POST',
     });
   });
 });

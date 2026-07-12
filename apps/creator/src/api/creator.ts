@@ -20,6 +20,35 @@ export type CreatorProfilePayload = {
   dayJob?: string;
 };
 
+export type TrackStatus =
+  | 'INGESTED'
+  | 'UNCLAIMED'
+  | 'ATTRIBUTED'
+  | 'PUBLISHED'
+  | 'CONTESTED'
+  | 'COMMISSION_ELIGIBLE'
+  | 'COMMISSIONED'
+  | 'COMMISSION_RELEASED';
+
+export type CreatorTrack = {
+  id: string;
+  title: string;
+  status: TrackStatus;
+  aiOrigin: boolean;
+  createdAt?: string;
+  partner?: {
+    id?: string;
+    name: string;
+    brandingName?: string | null;
+    slug?: string;
+  } | null;
+};
+
+export type ClaimTrackResult =
+  | { status: 'contested' }
+  | { status: 'partner_attributed' }
+  | { status: 'verified'; trackId: string; claimId?: string };
+
 export function getMe(api: ApiClient) {
   return api<CurrentUser>('/v1/me');
 }
@@ -36,4 +65,28 @@ export function updateCreatorProfile(api: ApiClient, payload: CreatorProfilePayl
     method: 'PATCH',
     body: JSON.stringify(payload),
   });
+}
+
+export function getCreatorTracks(api: ApiClient) {
+  return api<CreatorTrack[]>('/v1/creator/tracks');
+}
+
+export function getCreatorInbox(api: ApiClient) {
+  return api<CreatorTrack[]>('/v1/creator/inbox');
+}
+
+export function claimTrack(api: ApiClient, trackId: string) {
+  return api<ClaimTrackResult>('/v1/claims', {
+    method: 'POST',
+    body: JSON.stringify({ trackId }),
+  });
+}
+
+export function publishTrack(api: ApiClient, trackId: string) {
+  return api<Pick<CreatorTrack, 'id' | 'status' | 'aiOrigin'>>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/publish`,
+    {
+      method: 'POST',
+    },
+  );
 }

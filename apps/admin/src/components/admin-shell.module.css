@@ -1,0 +1,39 @@
+.forbidden {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-xl);
+  text-align: center;
+}
+
+.forbidden h1 {
+  font-family: var(--font-display);
+  color: var(--color-red);
+  margin-bottom: var(--space-sm);
+}
+
+.forbidden p {
+  color: var(--color-muted);
+  max-width: 32rem;
+}
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  flex: 1;
+  padding: var(--space-lg);
+}
+
+.pageTitle {
+  font-family: var(--font-display);
+  color: var(--color-yellow);
+  margin: 0 0 var(--space-md);
+}
+
+.placeholder {
+  color: var(--color-muted);
+}

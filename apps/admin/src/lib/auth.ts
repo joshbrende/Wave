@@ -24,10 +24,14 @@ export async function fetchMe() {
 }
 
 export async function requireAdminUser() {
-  const me = await fetchMe();
-  if (!me.roles.includes('ADMIN')) {
+  try {
+    const me = await fetchMe();
+    if (!me.roles.includes('ADMIN')) {
+      return null;
+    }
+
+    return me;
+  } catch {
     return null;
   }
-
-  return me;
 }

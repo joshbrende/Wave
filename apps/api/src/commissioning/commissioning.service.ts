@@ -149,7 +149,7 @@ export class CommissioningService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return campaigns.map((campaign) => this.toAdminDto(campaign));
+    return campaigns.map((campaign) => this.toPublicDto(campaign));
   }
 
   async getAdminCampaign(campaignId: string) {

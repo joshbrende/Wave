@@ -1,0 +1,271 @@
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.pageTitle {
+  font-family: var(--font-display);
+  color: var(--color-yellow);
+  margin: 0;
+}
+
+.pageLead {
+  color: var(--color-muted);
+  margin: var(--space-xs) 0 0;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.card {
+  padding: var(--space-md);
+  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-charcoal) 85%, var(--color-purple));
+}
+
+.cardLabel {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.cardValue {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--color-magenta);
+  margin: 0 0 var(--space-sm);
+}
+
+.cardLink {
+  color: var(--color-beige);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.cardLink:hover {
+  color: var(--color-magenta);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border-radius: 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-sm) var(--space-md);
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 35%, transparent);
+}
+
+.table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.rowLink {
+  color: var(--color-beige);
+  text-decoration: none;
+}
+
+.rowLink:hover {
+  color: var(--color-magenta);
+}
+
+.empty {
+  color: var(--color-muted);
+  padding: var(--space-lg);
+  text-align: center;
+}
+
+.panel {
+  padding: var(--space-md);
+  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border-radius: 8px;
+  margin-bottom: var(--space-md);
+}
+
+.panelTitle {
+  font-family: var(--font-display);
+  color: var(--color-orange);
+  margin: 0 0 var(--space-md);
+  font-size: 1rem;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 36rem;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.label {
+  font-size: 0.85rem;
+  color: var(--color-beige);
+}
+
+.input,
+.textarea {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--color-purple) 70%, transparent);
+  background: color-mix(in srgb, var(--color-charcoal) 90%, black);
+  color: var(--color-beige);
+  font: inherit;
+}
+
+.textarea {
+  min-height: 4rem;
+  resize: vertical;
+}
+
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.button,
+a.button,
+.buttonSecondary,
+a.buttonSecondary,
+.buttonDanger {
+  display: inline-block;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: 6px;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+
+.button {
+  background: var(--color-magenta);
+  color: var(--color-white);
+}
+
+.buttonSecondary {
+  background: color-mix(in srgb, var(--color-purple) 50%, transparent);
+  color: var(--color-beige);
+}
+
+.buttonDanger {
+  background: var(--color-red);
+  color: var(--color-white);
+}
+
+.button:hover,
+.buttonSecondary:hover,
+.buttonDanger:hover {
+  filter: brightness(1.08);
+}
+
+.error {
+  color: var(--color-red);
+  margin: 0;
+}
+
+.success {
+  color: var(--color-yellow);
+  margin: 0;
+}
+
+.metaList {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.metaList strong {
+  color: var(--color-beige);
+}
+
+.winnerBox {
+  padding: var(--space-md);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-yellow) 50%, transparent);
+  background: color-mix(in srgb, var(--color-yellow) 10%, transparent);
+  margin-bottom: var(--space-md);
+}
+
+.winnerLabel {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-yellow);
+  margin-bottom: var(--space-xs);
+}
+
+.winnerName {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--color-beige);
+  margin: 0;
+}
+
+.shortlist {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.shortlistItem {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 25%, transparent);
+}
+
+.shortlistItem:last-child {
+  border-bottom: none;
+}
+
+.tally {
+  color: var(--color-orange);
+  font-weight: 600;
+}
+
+.claimList {
+  display: grid;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  padding-left: var(--space-md);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.hint {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}

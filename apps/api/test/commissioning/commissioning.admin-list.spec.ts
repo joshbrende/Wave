@@ -17,7 +17,7 @@ describe('CommissioningService admin list endpoints', () => {
     vi.clearAllMocks();
   });
 
-  it('lists all campaigns with admin winner fields', async () => {
+  it('lists all campaigns without winner fields on list responses', async () => {
     prisma.commissionCampaign.findMany.mockResolvedValue([
       buildCampaign(),
       buildCampaign({
@@ -42,17 +42,15 @@ describe('CommissioningService admin list endpoints', () => {
     expect(result).toHaveLength(2);
     expect(result[0]).toMatchObject({
       id: 'campaign-1',
-      winnerShortlistId: null,
     });
+    expect(result[0]).not.toHaveProperty('winnerShortlistId');
     expect(result[0].winner).toBeUndefined();
     expect(result[1]).toMatchObject({
       id: 'campaign-2',
-      winnerShortlistId: 'entry-b',
-      winner: {
-        id: 'entry-b',
-        displayName: 'Artist B',
-      },
+      status: 'artist_confirmed',
     });
+    expect(result[1]).not.toHaveProperty('winnerShortlistId');
+    expect(result[1].winner).toBeUndefined();
   });
 
   it('returns admin campaign detail with winner metadata', async () => {

@@ -69,6 +69,18 @@ export type ListenerSave = {
   createdAt: string;
 };
 
+export type ListenerProfile = {
+  id: string;
+  email: string | null;
+  displayName: string | null;
+  roles: string[];
+  creatorProfile?: {
+    id: string;
+    bio: string | null;
+    dayJob: string | null;
+  } | null;
+};
+
 export type PlaybackEventBody = {
   trackId: string;
   progressMs: number;
@@ -90,6 +102,7 @@ export function useListenerApi() {
 
 export function createListenerApi(api: Api) {
   return {
+    getMe: () => api<ListenerProfile | null>('/v1/me'),
     getGlobalChart: () => api<ChartResponse>('/v1/charts/global'),
     listCategories: () => api<CatalogCategory[]>('/v1/catalog/categories'),
     listCatalogTracks: (query: CatalogTracksQuery = {}) => api<CatalogTrack[]>(buildCatalogTracksPath(query)),

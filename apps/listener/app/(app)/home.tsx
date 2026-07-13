@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useListenerApi, type ChartEntry } from '../../src/api/listener';
 import { BrandHeader, TrackCard } from '../../src/components/listener';
@@ -8,6 +8,7 @@ import { tokens } from '../../src/theme/tokens';
 
 export default function HomeScreen() {
   const listenerApi = useListenerApi();
+  const heroMotion = useRef(new Animated.Value(0)).current;
   const [entries, setEntries] = useState<ChartEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -40,9 +41,32 @@ export default function HomeScreen() {
     };
   }, [listenerApi]);
 
+  useEffect(() => {
+    Animated.timing(heroMotion, {
+      duration: 700,
+      toValue: 1,
+      useNativeDriver: true,
+    }).start();
+  }, [heroMotion]);
+
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.container}>
-      <View style={styles.hero}>
+      <Animated.View
+        style={[
+          styles.hero,
+          {
+            opacity: heroMotion,
+            transform: [
+              {
+                translateY: heroMotion.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [18, 0],
+                }),
+              },
+            ],
+          },
+        ]}
+      >
         <Text style={styles.kicker}>Wavelength Listener</Text>
         <Text style={styles.brand}>Wavelength</Text>
         <Text style={styles.headline}>AI music discovery with creator signals.</Text>
@@ -52,7 +76,7 @@ export default function HomeScreen() {
             <Text style={styles.ctaText}>Browse tracks</Text>
           </Pressable>
         </Link>
-      </View>
+      </Animated.View>
 
       <View style={styles.section}>
         <BrandHeader

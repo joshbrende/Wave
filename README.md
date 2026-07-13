@@ -4,6 +4,8 @@ Backend API for Wavelength, an AI music streaming platform. The Phase 0 API is a
 
 The Phase 1 creator app lives in `apps/creator`. See `apps/creator/README.md` for the Expo runbook, required public environment variables, and creator app test/typecheck commands.
 
+The Phase 2 listener app lives in `apps/listener`. See `apps/listener/README.md` for the listener Expo runbook, playback notes, and listener app test/typecheck commands.
+
 ## Requirements
 
 - Node.js 20 or newer

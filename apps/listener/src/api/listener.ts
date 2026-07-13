@@ -1,0 +1,146 @@
+import { useAuth } from '@clerk/clerk-expo';
+import { useMemo } from 'react';
+
+import { createApiClient } from './client';
+
+export type Api = ReturnType<typeof createApiClient>;
+
+export type CatalogCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  source?: string;
+};
+
+export type CatalogTrack = {
+  id: string;
+  title: string;
+  status: string;
+  aiOrigin: boolean;
+  partner: {
+    id: string;
+    legalName?: string;
+    name: string;
+    slug: string;
+  } | null;
+  creator: {
+    id: string;
+    userId?: string;
+    displayName: string | null;
+    verified: boolean;
+  } | null;
+  categories?: CatalogCategory[];
+};
+
+export type ChartTrack = Pick<CatalogTrack, 'id' | 'status' | 'title'> & Partial<CatalogTrack>;
+
+export type ChartEntry = {
+  id: string;
+  rank: number;
+  score: number;
+  track: ChartTrack;
+};
+
+export type ChartResponse = {
+  chart: {
+    id: string;
+    name: string;
+    slug: string;
+    windowDays: number;
+  };
+  snapshot: {
+    id: string;
+    computedAt: string;
+    entries: ChartEntry[];
+  };
+};
+
+export type PlaybackSession = {
+  sessionId: string;
+  trackId: string;
+  signedUrl: string;
+  expiresAt: string;
+};
+
+export type ListenerSave = {
+  id: string;
+  trackId: string;
+  userId: string;
+  createdAt: string;
+};
+
+export type PlaybackEventBody = {
+  trackId: string;
+  progressMs: number;
+  deviceHash?: string;
+};
+
+export type CatalogTracksQuery = {
+  category?: string | null;
+  q?: string;
+  limit?: number;
+};
+
+export function useListenerApi() {
+  const { getToken } = useAuth();
+  const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
+
+  return useMemo(() => createListenerApi(createApiClient({ baseUrl, getToken })), [baseUrl, getToken]);
+}
+
+export function createListenerApi(api: Api) {
+  return {
+    getGlobalChart: () => api<ChartResponse>('/v1/charts/global'),
+    listCategories: () => api<CatalogCategory[]>('/v1/catalog/categories'),
+    listCatalogTracks: (query: CatalogTracksQuery = {}) => api<CatalogTrack[]>(buildCatalogTracksPath(query)),
+    getTrack: (trackId: string) => api<CatalogTrack>(`/v1/catalog/tracks/${encodeURIComponent(trackId)}`),
+    createPlaybackSession: (trackId: string) =>
+      api<PlaybackSession>('/v1/playback/sessions', postJson({ trackId })),
+    recordPlaybackEvent: (body: PlaybackEventBody) =>
+      api<{ id: string; counted: boolean; progressMs: number }>('/v1/playback/events', postJson(body)),
+    listSaves: () => api<ListenerSave[]>('/v1/listener/saves'),
+    toggleSave: (trackId: string) => api<{ trackId: string; saved: boolean }>('/v1/listener/saves', postJson({ trackId })),
+    rateTrack: (trackId: string, score: number) =>
+      api<{ trackId: string; score: number }>('/v1/listener/ratings', postJson({ score, trackId })),
+    toggleFollow: (creatorProfileId: string) =>
+      api<{ creatorProfileId: string; following: boolean }>('/v1/listener/follows', postJson({ creatorProfileId })),
+  };
+}
+
+export function makePlaybackEventBody(trackId: string, progressMs: number, deviceHash?: string): PlaybackEventBody {
+  return {
+    trackId,
+    progressMs: Math.max(0, Math.trunc(progressMs)),
+    ...(deviceHash ? { deviceHash } : {}),
+  };
+}
+
+export function shouldShowCommissionBadge(status: string) {
+  return status === 'COMMISSION_ELIGIBLE' || status === 'COMMISSIONED';
+}
+
+function buildCatalogTracksPath(query: CatalogTracksQuery) {
+  const params = new URLSearchParams();
+
+  if (query.category) {
+    params.set('category', query.category);
+  }
+
+  if (query.q?.trim()) {
+    params.set('q', query.q.trim());
+  }
+
+  if (query.limit) {
+    params.set('limit', String(query.limit));
+  }
+
+  const qs = params.toString();
+  return `/v1/catalog/tracks${qs ? `?${qs}` : ''}`;
+}
+
+function postJson(body: unknown): RequestInit {
+  return {
+    body: JSON.stringify(body),
+    method: 'POST',
+  };
+}

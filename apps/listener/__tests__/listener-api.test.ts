@@ -1,0 +1,60 @@
+import {
+  createListenerApi,
+  makePlaybackEventBody,
+  shouldShowCommissionBadge,
+} from '../src/api/listener';
+
+const api = jest.fn();
+
+describe('createListenerApi', () => {
+  beforeEach(() => {
+    api.mockReset();
+  });
+
+  test('fetches browse catalog with selected category and search query', async () => {
+    api.mockResolvedValueOnce([{ id: 'track-1' }]);
+    const listenerApi = createListenerApi(api);
+
+    await listenerApi.listCatalogTracks({ category: 'neon-soul', q: 'dream pop' });
+
+    expect(api).toHaveBeenCalledWith('/v1/catalog/tracks?category=neon-soul&q=dream+pop');
+  });
+
+  test('requests playback sessions, progress events, saves, ratings, and follows', async () => {
+    api.mockResolvedValue({});
+    const listenerApi = createListenerApi(api);
+
+    await listenerApi.createPlaybackSession('track-1');
+    await listenerApi.recordPlaybackEvent(makePlaybackEventBody('track-1', 3210));
+    await listenerApi.toggleSave('track-1');
+    await listenerApi.rateTrack('track-1', 5);
+    await listenerApi.toggleFollow('creator-1');
+
+    expect(api).toHaveBeenNthCalledWith(1, '/v1/playback/sessions', {
+      body: JSON.stringify({ trackId: 'track-1' }),
+      method: 'POST',
+    });
+    expect(api).toHaveBeenNthCalledWith(2, '/v1/playback/events', {
+      body: JSON.stringify({ trackId: 'track-1', progressMs: 3210 }),
+      method: 'POST',
+    });
+    expect(api).toHaveBeenNthCalledWith(3, '/v1/listener/saves', {
+      body: JSON.stringify({ trackId: 'track-1' }),
+      method: 'POST',
+    });
+    expect(api).toHaveBeenNthCalledWith(4, '/v1/listener/ratings', {
+      body: JSON.stringify({ score: 5, trackId: 'track-1' }),
+      method: 'POST',
+    });
+    expect(api).toHaveBeenNthCalledWith(5, '/v1/listener/follows', {
+      body: JSON.stringify({ creatorProfileId: 'creator-1' }),
+      method: 'POST',
+    });
+  });
+
+  test('identifies commission badge statuses', () => {
+    expect(shouldShowCommissionBadge('COMMISSION_ELIGIBLE')).toBe(true);
+    expect(shouldShowCommissionBadge('COMMISSIONED')).toBe(true);
+    expect(shouldShowCommissionBadge('PUBLISHED')).toBe(false);
+  });
+});

@@ -1,22 +1,76 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useListenerApi, type ChartEntry } from '../../src/api/listener';
+import { BrandHeader, TrackCard } from '../../src/components/listener';
 import { tokens } from '../../src/theme/tokens';
 
 export default function HomeScreen() {
+  const listenerApi = useListenerApi();
+  const [entries, setEntries] = useState<ChartEntry[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    listenerApi
+      .getGlobalChart()
+      .then((chart) => {
+        if (!active) {
+          return;
+        }
+        setEntries(chart.snapshot.entries.slice(0, 5));
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Unable to load global chart');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [listenerApi]);
+
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.content} style={styles.container}>
       <View style={styles.hero}>
         <Text style={styles.kicker}>Wavelength Listener</Text>
         <Text style={styles.brand}>Wavelength</Text>
-        <Text style={styles.copy}>Find AI tracks, charts, and creator signals in one place.</Text>
+        <Text style={styles.headline}>AI music discovery with creator signals.</Text>
+        <Text style={styles.copy}>Browse tracks, follow verified creators, and catch global chart movement as it happens.</Text>
         <Link asChild href="/(app)/browse">
           <Pressable style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
             <Text style={styles.ctaText}>Browse tracks</Text>
           </Pressable>
         </Link>
       </View>
-    </View>
+
+      <View style={styles.section}>
+        <BrandHeader
+          copy="The latest global chart snapshot, trimmed to the first five tracks."
+          eyebrow="Below the fold"
+          title="Top 5 right now"
+        />
+
+        {loading ? <ActivityIndicator color={tokens.colors.magenta} /> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {!loading && !error && entries.length === 0 ? (
+          <Text style={styles.empty}>No chart entries are available yet.</Text>
+        ) : null}
+        {entries.map((entry) => (
+          <TrackCard cta="Play chart track" key={entry.id} rank={entry.rank} track={entry.track} />
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -31,8 +85,10 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: tokens.colors.charcoal,
     flex: 1,
-    justifyContent: 'center',
+  },
+  content: {
     padding: tokens.space.lg,
+    paddingBottom: tokens.space.xl,
   },
   copy: {
     color: tokens.colors.beige,
@@ -58,7 +114,30 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
+  empty: {
+    color: tokens.colors.beige,
+    fontFamily: tokens.fonts.body,
+    fontSize: 15,
+  },
+  error: {
+    color: tokens.colors.orange,
+    fontFamily: tokens.fonts.body,
+    fontSize: 15,
+  },
+  headline: {
+    color: tokens.colors.white,
+    fontFamily: tokens.fonts.display,
+    fontSize: 30,
+    fontWeight: '900',
+    letterSpacing: -0.8,
+    lineHeight: 36,
+  },
   hero: {
+    gap: tokens.space.md,
+    minHeight: 520,
+    paddingTop: tokens.space.xl,
+  },
+  section: {
     gap: tokens.space.md,
   },
   kicker: {

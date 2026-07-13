@@ -256,8 +256,12 @@ describe('CatalogService creator reads', () => {
             status: 'ATTRIBUTED',
             aiOrigin: true,
             createdAt: new Date('2026-07-12T00:00:00.000Z'),
+            partner: null,
           },
         ]),
+      },
+      commissionCampaign: {
+        findMany: vi.fn().mockResolvedValue([]),
       },
     };
     const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
@@ -267,6 +271,7 @@ describe('CatalogService creator reads', () => {
         id: 'track-1',
         title: 'Neon Pulse',
         status: 'ATTRIBUTED',
+        commission: null,
       }),
     ]);
     expect(prisma.track.findMany).toHaveBeenCalledWith(
@@ -275,6 +280,71 @@ describe('CatalogService creator reads', () => {
         orderBy: { createdAt: 'desc' },
       }),
     );
+    expect(prisma.commissionCampaign.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { trackId: { in: ['track-1'] } },
+      }),
+    );
+  });
+
+  it('redacts winner name on creator library commission summary before release', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-1',
+            title: 'Neon Pulse',
+            status: 'COMMISSIONED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-12T00:00:00.000Z'),
+            partner: null,
+          },
+          {
+            id: 'track-2',
+            title: 'Warehouse Dawn',
+            status: 'COMMISSION_RELEASED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-11T00:00:00.000Z'),
+            partner: null,
+          },
+        ]),
+      },
+      commissionCampaign: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'campaign-1',
+            trackId: 'track-1',
+            status: 'artist_confirmed',
+            winnerShortlist: { displayName: 'Secret Artist' },
+          },
+          {
+            id: 'campaign-2',
+            trackId: 'track-2',
+            status: 'released',
+            winnerShortlist: { displayName: 'Artist B' },
+          },
+        ]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    const tracks = await service.listCreatorTracks('user-1');
+
+    expect(tracks[0]?.commission).toEqual({
+      campaignId: 'campaign-1',
+      status: 'artist_confirmed',
+      badge: 'commissioned_tba',
+    });
+    expect(tracks[0]?.commission).not.toHaveProperty('winnerDisplayName');
+    expect(tracks[1]?.commission).toEqual({
+      campaignId: 'campaign-2',
+      status: 'released',
+      badge: 'released',
+      winnerDisplayName: 'Artist B',
+    });
   });
 
   it('returns no library tracks when the user has no creator profile', async () => {

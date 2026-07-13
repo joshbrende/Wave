@@ -30,6 +30,15 @@ export type TrackStatus =
   | 'COMMISSIONED'
   | 'COMMISSION_RELEASED';
 
+export type CreatorCommissionBadge = 'voting' | 'commissioned_tba' | 'released';
+
+export type CreatorCommissionSummary = {
+  campaignId: string;
+  status: string;
+  badge: CreatorCommissionBadge;
+  winnerDisplayName?: string;
+};
+
 export type CreatorTrack = {
   id: string;
   title: string;
@@ -42,6 +51,7 @@ export type CreatorTrack = {
     brandingName?: string | null;
     slug?: string;
   } | null;
+  commission?: CreatorCommissionSummary | null;
 };
 
 export type ClaimTrackResult =
@@ -109,4 +119,26 @@ export function publishTrack(api: ApiClient, trackId: string) {
       method: 'POST',
     },
   );
+}
+
+export function formatCommissionBadgeLabel(commission?: CreatorCommissionSummary | null) {
+  if (!commission) {
+    return null;
+  }
+
+  if (commission.badge === 'voting') {
+    return 'Commission voting';
+  }
+
+  if (commission.badge === 'commissioned_tba') {
+    return 'Commissioned (artist TBA)';
+  }
+
+  if (commission.badge === 'released') {
+    return commission.winnerDisplayName
+      ? `Released · ${commission.winnerDisplayName}`
+      : 'Released';
+  }
+
+  return null;
 }

@@ -6,6 +6,8 @@ The Phase 1 creator app lives in `apps/creator`. See `apps/creator/README.md` fo
 
 The Phase 2 listener app lives in `apps/listener`. See `apps/listener/README.md` for the listener Expo runbook, playback notes, and listener app test/typecheck commands.
 
+Phase 3 adds the commissioning loop: admin opens campaigns, listeners vote and boost, winner stays secret until release. See [Commissioning runbook](#commissioning-runbook) below.
+
 ## Requirements
 
 - Node.js 20 or newer
@@ -105,3 +107,80 @@ Expected response:
 - `npm run prisma:generate`: regenerate Prisma client.
 - `npm run prisma:migrate`: run development migrations.
 - `npm run prisma:seed`: seed baseline Phase 0 data.
+
+## Commissioning runbook
+
+Phase 3 commissioning lets admins open a vote on a curated artist shortlist (3–5 names) for a chart-eligible track. Listeners cast one vote per campaign (subscriber-weighted) and may record optional boosts (payment stubbed until Stripe is wired). The winning artist identity stays secret until an admin releases the commissioned track.
+
+### Admin flow
+
+All admin routes require Clerk auth with the `ADMIN` role. Base path: `/v1/admin/commission`.
+
+1. **Open a campaign** — `POST /v1/admin/commission/campaigns`
+
+```json
+{
+  "trackId": "<track-id>",
+  "shortlist": [
+    { "displayName": "Artist A", "sortOrder": 0 },
+    { "displayName": "Artist B", "sortOrder": 1 },
+    { "displayName": "Artist C", "sortOrder": 2 }
+  ],
+  "votingClosesAt": "2026-07-20T00:00:00.000Z"
+}
+```
+
+The track must be `PUBLISHED` or `COMMISSION_ELIGIBLE`. Published tracks are promoted to `COMMISSION_ELIGIBLE`. Status becomes `voting_open` and a `commission.tba` notification is emitted.
+
+2. **Close voting** — `POST /v1/admin/commission/campaigns/:id/close`
+
+Tallies votes and boosts, sets `winnerShortlistId` secretly, and moves status to `artist_confirmed`. The winner is **not** exposed on public routes.
+
+3. **Handle decline** — `POST /v1/admin/commission/campaigns/:id/decline`
+
+Marks the current winner as declined and offers the next shortlist entrant. If offers are exhausted, the campaign is `voided` and recorded boosts are refunded.
+
+4. **Release** — `POST /v1/admin/commission/campaigns/:id/release`
+
+```json
+{ "releaseTitle": "Commission Drop", "objectKey": "optional-media-key" }
+```
+
+Creates a linked `Release` (`kind=commissioned`), sets the track to `COMMISSION_RELEASED`, moves campaign status to `released`, reveals the winner on public DTOs, emits `commission.revealed`, and records ledger allocation for boost totals.
+
+### Public listener flow
+
+Authenticated listener routes under `/v1/commission/campaigns`:
+
+- `GET /active` — open campaigns with redacted DTOs and live tallies
+- `GET /:id` — campaign detail (no winner unless `status === 'released'`)
+- `POST /:id/votes` — `{ "shortlistEntryId": "..." }`, one vote per user
+- `POST /:id/boosts` — `{ "shortlistEntryId": "...", "amountCents": 500 }`, capped per user
+
+The listener Expo app exposes these on the **Commission** tab (`apps/listener/app/(app)/commission.tsx`).
+
+### Creator library status
+
+`GET /v1/creator/tracks` includes a redacted `commission` summary per track:
+
+- `voting` — campaign open for votes
+- `commissioned_tba` — winner confirmed, artist name hidden
+- `released` — includes `winnerDisplayName`
+
+### Leak-safety tests
+
+Public DTOs must never expose `winnerShortlistId` or winner `displayName` before release. Automated coverage lives in:
+
+```bash
+cd apps/api
+npm test -- test/commissioning
+```
+
+Key cases: `commissioning.public.spec.ts` (list/vote/boost redaction), `commissioning.decline-release.spec.ts` (reveal only after release), and `catalog.service.spec.ts` (creator library summary redaction).
+
+### Vote and boost rules
+
+- Free listener vote weight: **1**
+- Subscriber (`SUBSCRIBER` role) vote weight: **3**
+- Boost weight: `floor(amountCents / 100)`, minimum 1
+- Per-user boost cap per campaign: **5** total weight

@@ -1,5 +1,6 @@
 import {
   claimTrack,
+  formatCommissionBadgeLabel,
   getCreatorInbox,
   getCreatorTracks,
   getMe,
@@ -61,6 +62,31 @@ describe('creator API helpers', () => {
     ]);
     expect(api).toHaveBeenNthCalledWith(1, '/v1/creator/tracks');
     expect(api).toHaveBeenNthCalledWith(2, '/v1/creator/inbox');
+  });
+
+  test('formats commission badge labels without leaking pre-release winners', () => {
+    expect(
+      formatCommissionBadgeLabel({
+        campaignId: 'campaign-1',
+        status: 'voting_open',
+        badge: 'voting',
+      }),
+    ).toBe('Commission voting');
+    expect(
+      formatCommissionBadgeLabel({
+        campaignId: 'campaign-1',
+        status: 'artist_confirmed',
+        badge: 'commissioned_tba',
+      }),
+    ).toBe('Commissioned (artist TBA)');
+    expect(
+      formatCommissionBadgeLabel({
+        campaignId: 'campaign-2',
+        status: 'released',
+        badge: 'released',
+        winnerDisplayName: 'Artist B',
+      }),
+    ).toBe('Released · Artist B');
   });
 
   test('claims and publishes tracks', async () => {

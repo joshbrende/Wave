@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { CreatorTrack } from '../api/creator';
 import { tokens } from '../theme/tokens';
 import { AiOriginBadge } from './AiOriginBadge';
+import { CommissionStatusBadge } from './CommissionStatusBadge';
 
 type TrackRowProps = {
   actionLabel?: string;
@@ -28,7 +29,10 @@ export function TrackRow({ actionLabel, actionLoading, onAction, track }: TrackR
       {partnerName ? <Text style={styles.partner}>Partner: {partnerName}</Text> : null}
 
       <View style={styles.footer}>
-        <AiOriginBadge aiOrigin={track.aiOrigin} />
+        <View style={styles.badges}>
+          <AiOriginBadge aiOrigin={track.aiOrigin} />
+          <CommissionStatusBadge commission={track.commission} />
+        </View>
         {actionLabel && onAction ? (
           <Pressable
             disabled={actionLoading}
@@ -68,6 +72,12 @@ const styles = StyleSheet.create({
     color: tokens.colors.white,
     fontSize: 14,
     fontWeight: '800',
+  },
+  badges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: tokens.space.sm,
+    flex: 1,
   },
   footer: {
     alignItems: 'center',

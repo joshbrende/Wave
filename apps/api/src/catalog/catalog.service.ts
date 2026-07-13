@@ -201,7 +201,7 @@ export class CatalogService {
       return [];
     }
 
-    return this.prisma.track.findMany({
+    const tracks = await this.prisma.track.findMany({
       where: { creatorId: profile.id },
       orderBy: { createdAt: 'desc' },
       select: {
@@ -220,6 +220,42 @@ export class CatalogService {
         },
       },
     });
+
+    if (!tracks.length) {
+      return [];
+    }
+
+    const campaigns = await this.prisma.commissionCampaign.findMany({
+      where: { trackId: { in: tracks.map((track) => track.id) } },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        trackId: true,
+        status: true,
+        winnerShortlist: {
+          select: {
+            displayName: true,
+          },
+        },
+      },
+    });
+
+    const latestCampaignByTrack = new Map<string, (typeof campaigns)[number]>();
+    for (const campaign of campaigns) {
+      if (!latestCampaignByTrack.has(campaign.trackId)) {
+        latestCampaignByTrack.set(campaign.trackId, campaign);
+      }
+    }
+
+    return tracks.map((track) => ({
+      id: track.id,
+      title: track.title,
+      status: track.status,
+      aiOrigin: track.aiOrigin,
+      createdAt: track.createdAt,
+      partner: track.partner,
+      commission: mapCreatorCommissionSummary(latestCampaignByTrack.get(track.id) ?? null),
+    }));
   }
 
   async getCreatorStats(userId: string) {
@@ -346,4 +382,51 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
       : null,
     categories: track.categories.map(({ category }) => category),
   };
+}
+
+type CreatorCampaignRecord = {
+  id: string;
+  status: string;
+  winnerShortlist: { displayName: string } | null;
+};
+
+function mapCreatorCommissionSummary(
+  campaign: CreatorCampaignRecord | null,
+): CreatorCommissionSummary | null {
+  if (!campaign) {
+    return null;
+  }
+
+  const badge = deriveCreatorCommissionBadge(campaign.status);
+  if (!badge) {
+    return null;
+  }
+
+  const summary: CreatorCommissionSummary = {
+    campaignId: campaign.id,
+    status: campaign.status,
+    badge,
+  };
+
+  if (campaign.status === 'released' && campaign.winnerShortlist?.displayName) {
+    summary.winnerDisplayName = campaign.winnerShortlist.displayName;
+  }
+
+  return summary;
+}
+
+function deriveCreatorCommissionBadge(status: string): CreatorCommissionBadge | null {
+  if (status === 'voting_open') {
+    return 'voting';
+  }
+
+  if (status === 'released') {
+    return 'released';
+  }
+
+  if (status === 'artist_confirmed' || status === 'in_production' || status === 'settled') {
+    return 'commissioned_tba';
+  }
+
+  return null;
 }

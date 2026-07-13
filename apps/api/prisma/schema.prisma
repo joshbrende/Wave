@@ -55,6 +55,36 @@ model User {
   votes          Vote[]
 }
 
+model Save {
+  id        String   @id @default(cuid())
+  userId    String
+  trackId   String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, trackId])
+  @@index([userId])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  userId    String
+  trackId   String
+  score     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, trackId])
+}
+
+model Follow {
+  id               String   @id @default(cuid())
+  userId           String
+  creatorProfileId String
+  createdAt        DateTime @default(now())
+
+  @@unique([userId, creatorProfileId])
+}
+
 model CreatorProfile {
   id       String  @id @default(cuid())
   userId   String  @unique

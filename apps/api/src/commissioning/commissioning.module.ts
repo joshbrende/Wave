@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { BillingModule } from '../billing/billing.module';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { IdentityModule } from '../identity/identity.module';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { PrismaModule } from '../prisma/prisma.module';
+import { TrustModule } from '../trust/trust.module';
+import { CommissioningAdminController } from './commissioning-admin.controller';
+import { CommissioningService } from './commissioning.service';
+
+@Module({
+  imports: [
+    PrismaModule,
+    BillingModule,
+    NotificationsModule,
+    IdentityModule,
+  ],
+  controllers: [CommissioningAdminController],
+  providers: [CommissioningService, RolesGuard],
+  exports: [CommissioningService],
+})
+export class CommissioningModule {}

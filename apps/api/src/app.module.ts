@@ -8,6 +8,7 @@ import { ChartsModule } from './charts/charts.module';
 import { ClaimsModule } from './claims/claims.module';
 import { HealthController } from './health/health.controller';
 import { IdentityModule } from './identity/identity.module';
+import { ListenerModule } from './listener/listener.module';
 import { MediaModule } from './media/media.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PartnersModule } from './partners/partners.module';
@@ -38,6 +39,7 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
     ClaimsModule,
     AdminModule,
     IdentityModule,
+    ListenerModule,
     MediaModule,
     NotificationsModule,
     PartnersModule,

@@ -13,6 +13,7 @@ enum Role {
   PARTNER
   ADMIN
   ARTIST_PORTAL
+  SUBSCRIBER
 }
 
 enum TrackStatus {
@@ -53,6 +54,7 @@ model User {
   claims         Claim[]
   playEvents     PlayEvent[]
   votes          Vote[]
+  boosts         Boost[]
 }
 
 model Save {
@@ -236,23 +238,63 @@ model ChartEntry {
 }
 
 model CommissionCampaign {
-  id        String   @id @default(cuid())
-  trackId   String
-  status    String
-  createdAt DateTime @default(now())
-  votes     Vote[]
+  id                String                 @id @default(cuid())
+  trackId           String
+  status            String
+  winnerShortlistId String?
+  declineOfferIndex Int                    @default(0)
+  votingClosesAt    DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  shortlist         ArtistShortlistEntry[]
+  votes             Vote[]
+  boosts            Boost[]
+  winnerShortlist   ArtistShortlistEntry?  @relation("CampaignWinner", fields: [winnerShortlistId], references: [id])
+
+  @@index([trackId])
+  @@index([status])
+}
+
+model ArtistShortlistEntry {
+  id           String               @id @default(cuid())
+  campaignId   String
+  campaign     CommissionCampaign   @relation(fields: [campaignId], references: [id])
+  displayName  String
+  sortOrder    Int
+  preCommitted Boolean              @default(false)
+  declined     Boolean              @default(false)
+  votes        Vote[]
+  boosts       Boost[]
+  wonCampaigns CommissionCampaign[] @relation("CampaignWinner")
 }
 
 model Vote {
-  id         String             @id @default(cuid())
-  campaignId String
-  campaign   CommissionCampaign @relation(fields: [campaignId], references: [id])
-  userId     String
-  user       User               @relation(fields: [userId], references: [id])
-  weight     Float
-  createdAt  DateTime           @default(now())
+  id               String               @id @default(cuid())
+  campaignId       String
+  campaign         CommissionCampaign   @relation(fields: [campaignId], references: [id])
+  userId           String
+  user             User                 @relation(fields: [userId], references: [id])
+  shortlistEntryId String
+  shortlistEntry   ArtistShortlistEntry @relation(fields: [shortlistEntryId], references: [id])
+  weight           Float
+  createdAt        DateTime             @default(now())
 
   @@unique([campaignId, userId])
+}
+
+model Boost {
+  id                    String               @id @default(cuid())
+  campaignId            String
+  campaign              CommissionCampaign   @relation(fields: [campaignId], references: [id])
+  userId                String
+  user                  User                 @relation(fields: [userId], references: [id])
+  shortlistEntryId      String
+  shortlistEntry        ArtistShortlistEntry @relation(fields: [shortlistEntryId], references: [id])
+  amountCents           Int
+  weightAdd             Float
+  stripePaymentIntentId String?
+  status                String               @default("recorded")
+  createdAt             DateTime             @default(now())
 }
 
 model SplitTable {

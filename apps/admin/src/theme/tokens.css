@@ -1,0 +1,20 @@
+:root {
+  --color-charcoal: #1a1a1a;
+  --color-beige: #c4b59a;
+  --color-magenta: #e91e8c;
+  --color-orange: #f05a28;
+  --color-yellow: #f5c518;
+  --color-red: #e31c23;
+  --color-purple: #5b2c6f;
+  --color-white: #ffffff;
+  --color-muted: #8a8a8a;
+
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+}

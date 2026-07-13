@@ -1,3 +1,5 @@
+@import '../src/theme/tokens.css';
+
 *,
 *::before,
 *::after {
@@ -9,14 +11,18 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: #1a1a1a;
-  color: #c4b59a;
-  font-family: system-ui, sans-serif;
+  background: var(--color-charcoal);
+  color: var(--color-beige);
+  font-family: var(--font-body);
+}
+
+a {
+  color: var(--color-magenta);
 }
 
 .auth-shell {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--space-lg);
 }

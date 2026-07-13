@@ -13,6 +13,85 @@ type PublishingUser = {
   roles?: Role[];
 };
 
+type ListPublishedTracksInput = {
+  category?: string;
+  q?: string;
+  limit?: number;
+};
+
+type CatalogTrackRecord = {
+  id: string;
+  title: string;
+  status: TrackStatus;
+  aiOrigin: boolean;
+  partner: {
+    id: string;
+    name: string;
+    brandingName: string | null;
+    slug: string;
+  } | null;
+  creator: {
+    id: string;
+    verified: boolean;
+    user: {
+      id: string;
+      displayName: string | null;
+    };
+  } | null;
+  categories: Array<{
+    category: {
+      id: string;
+      slug: string;
+      name: string;
+    };
+  }>;
+};
+
+const DISCOVERABLE_TRACK_STATUSES = [
+  TrackStatus.PUBLISHED,
+  TrackStatus.COMMISSION_ELIGIBLE,
+  TrackStatus.COMMISSIONED,
+  TrackStatus.COMMISSION_RELEASED,
+];
+
+const CATALOG_TRACK_SELECT = {
+  id: true,
+  title: true,
+  status: true,
+  aiOrigin: true,
+  partner: {
+    select: {
+      id: true,
+      name: true,
+      brandingName: true,
+      slug: true,
+    },
+  },
+  creator: {
+    select: {
+      id: true,
+      verified: true,
+      user: {
+        select: {
+          id: true,
+          displayName: true,
+        },
+      },
+    },
+  },
+  categories: {
+    select: {
+      category: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+        },
+      },
+    },
+  },
+} as const;
+
 @Injectable()
 export class CatalogService {
   constructor(
@@ -68,6 +147,48 @@ export class CatalogService {
     });
 
     return published;
+  }
+
+  async listPublishedTracks(input: ListPublishedTracksInput = {}) {
+    const where = {
+      status: { in: DISCOVERABLE_TRACK_STATUSES },
+      ...(input.q
+        ? { title: { contains: input.q, mode: 'insensitive' as const } }
+        : {}),
+      ...(input.category
+        ? {
+            categories: {
+              some: {
+                category: { slug: input.category },
+              },
+            },
+          }
+        : {}),
+    };
+    const tracks = await this.prisma.track.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: clampCatalogLimit(input.limit),
+      select: CATALOG_TRACK_SELECT,
+    });
+
+    return tracks.map(mapCatalogTrack);
+  }
+
+  async getPublishedTrack(trackId: string) {
+    const track = await this.prisma.track.findFirst({
+      where: {
+        id: trackId,
+        status: { in: DISCOVERABLE_TRACK_STATUSES },
+      },
+      select: CATALOG_TRACK_SELECT,
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    return mapCatalogTrack(track);
   }
 
   async listCreatorTracks(userId: string) {
@@ -193,4 +314,38 @@ export class CatalogService {
       },
     });
   }
+}
+
+function clampCatalogLimit(limit?: number) {
+  if (!limit || !Number.isFinite(limit)) {
+    return 20;
+  }
+
+  return Math.min(Math.max(Math.trunc(limit), 1), 100);
+}
+
+function mapCatalogTrack(track: CatalogTrackRecord) {
+  return {
+    id: track.id,
+    title: track.title,
+    status: track.status,
+    aiOrigin: track.aiOrigin,
+    partner: track.partner
+      ? {
+          id: track.partner.id,
+          name: track.partner.brandingName ?? track.partner.name,
+          legalName: track.partner.name,
+          slug: track.partner.slug,
+        }
+      : null,
+    creator: track.creator
+      ? {
+          id: track.creator.id,
+          userId: track.creator.user.id,
+          displayName: track.creator.user.displayName,
+          verified: track.creator.verified,
+        }
+      : null,
+    categories: track.categories.map(({ category }) => category),
+  };
 }

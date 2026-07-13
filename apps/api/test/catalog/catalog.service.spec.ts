@@ -325,3 +325,121 @@ describe('CatalogService creator reads', () => {
     );
   });
 });
+
+describe('CatalogService public catalog reads', () => {
+  it('lists discoverable tracks by category and search query', async () => {
+    const prisma = {
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-1',
+            title: 'Neon Pulse',
+            status: 'PUBLISHED',
+            aiOrigin: true,
+            partner: { id: 'partner-1', name: 'Arcade FM', brandingName: 'Arcade' },
+            creator: {
+              id: 'creator-1',
+              verified: true,
+              user: { id: 'user-1', displayName: 'Mira' },
+            },
+            categories: [
+              { category: { id: 'cat-1', slug: 'synthwave', name: 'Synthwave' } },
+            ],
+          },
+        ]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(
+      service.listPublishedTracks({ category: 'synthwave', q: 'neon', limit: 5 }),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        id: 'track-1',
+        title: 'Neon Pulse',
+        status: 'PUBLISHED',
+        aiOrigin: true,
+      }),
+    ]);
+    expect(prisma.track.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          status: {
+            in: [
+              'PUBLISHED',
+              'COMMISSION_ELIGIBLE',
+              'COMMISSIONED',
+              'COMMISSION_RELEASED',
+            ],
+          },
+          title: { contains: 'neon', mode: 'insensitive' },
+          categories: {
+            some: {
+              category: { slug: 'synthwave' },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+      }),
+    );
+  });
+
+  it('loads public track detail only for discoverable statuses', async () => {
+    const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: 'track-1',
+          title: 'Neon Pulse',
+          status: 'COMMISSION_ELIGIBLE',
+          aiOrigin: true,
+          partner: { id: 'partner-1', name: 'Arcade FM', brandingName: 'Arcade' },
+          creator: {
+            id: 'creator-1',
+            verified: true,
+            user: { id: 'user-1', displayName: 'Mira' },
+          },
+          categories: [
+            { category: { id: 'cat-1', slug: 'synthwave', name: 'Synthwave' } },
+          ],
+        }),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.getPublishedTrack('track-1')).resolves.toEqual(
+      expect.objectContaining({
+        id: 'track-1',
+        status: 'COMMISSION_ELIGIBLE',
+      }),
+    );
+    expect(prisma.track.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'track-1',
+          status: {
+            in: [
+              'PUBLISHED',
+              'COMMISSION_ELIGIBLE',
+              'COMMISSIONED',
+              'COMMISSION_RELEASED',
+            ],
+          },
+        },
+      }),
+    );
+  });
+
+  it('returns not found for missing or unpublished track detail', async () => {
+    const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue(null),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(service.getPublishedTrack('track-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+});

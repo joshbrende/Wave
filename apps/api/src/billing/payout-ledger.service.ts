@@ -16,6 +16,7 @@ export type PayoutLedgerLine = {
 
 type PayoutLedgerRefs = {
   creator?: string;
+  artist?: string;
 };
 
 @Injectable()
@@ -40,7 +41,12 @@ export class PayoutLedgerService {
       sourceType,
       sourceId,
       beneficiary: line.beneficiary,
-      beneficiaryRef: line.beneficiary === 'creator' ? refs?.creator ?? null : null,
+      beneficiaryRef:
+        line.beneficiary === 'creator'
+          ? refs?.creator ?? null
+          : line.beneficiary === 'artist'
+            ? refs?.artist ?? null
+            : null,
       amountCents: line.amountCents,
       status: LedgerStatus.PENDING,
     }));

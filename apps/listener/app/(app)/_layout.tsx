@@ -36,6 +36,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen name="charts" options={{ title: 'Charts' }} />
       <Tabs.Screen name="library" options={{ title: 'Library' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="track/[id]" options={{ href: null }} />
     </Tabs>
   );
 }

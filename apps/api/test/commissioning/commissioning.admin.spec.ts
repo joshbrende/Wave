@@ -102,7 +102,10 @@ describe('CommissioningService admin create and close', () => {
     const publicResult = await service.getCampaign('campaign-1');
 
     expect(adminResult.winnerShortlistId).toBe('entry-b');
-    expect(adminResult.winner).toBeUndefined();
+    expect(adminResult.winner).toEqual({
+      id: 'entry-b',
+      displayName: 'Artist B',
+    });
     expect(publicResult).not.toHaveProperty('winnerShortlistId');
     expect(publicResult.winner).toBeUndefined();
   });

@@ -79,6 +79,18 @@ export class ReleaseCampaignDto {
 export class CommissioningAdminController {
   constructor(private readonly commissioning: CommissioningService) {}
 
+  @Get('campaigns')
+  @Roles(Role.ADMIN)
+  listCampaigns() {
+    return this.commissioning.listAdminCampaigns();
+  }
+
+  @Get('campaigns/:id')
+  @Roles(Role.ADMIN)
+  getCampaign(@Param('id') id: string) {
+    return this.commissioning.getAdminCampaign(id);
+  }
+
   @Post('campaigns')
   @Roles(Role.ADMIN)
   createCampaign(

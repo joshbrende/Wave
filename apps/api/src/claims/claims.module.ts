@@ -7,5 +7,6 @@ import { ClaimsService } from './claims.service';
   imports: [IdentityModule],
   controllers: [ClaimsController],
   providers: [ClaimsService],
+  exports: [ClaimsService],
 })
 export class ClaimsModule {}

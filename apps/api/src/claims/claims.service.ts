@@ -141,4 +141,33 @@ export class ClaimsService {
 
     throw new Error('Verified claim race could not be resolved');
   }
+
+  listContestedTracks() {
+    return this.prisma.track.findMany({
+      where: { status: TrackStatus.CONTESTED },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        updatedAt: true,
+        claims: {
+          select: {
+            id: true,
+            status: true,
+            userId: true,
+            createdAt: true,
+            user: {
+              select: {
+                id: true,
+                displayName: true,
+                email: true,
+              },
+            },
+          },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
 }

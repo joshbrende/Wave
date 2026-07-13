@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Param,
   Post,
   UnauthorizedException,
@@ -7,10 +8,12 @@ import {
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { FreezeStore } from '../charts/freeze-store.service';
+import { ClaimsService } from '../claims/claims.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { PartnersService } from '../partners/partners.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 type CurrentUserPayload = {
@@ -23,7 +26,21 @@ export class AdminController {
   constructor(
     private readonly freezeStore: FreezeStore,
     private readonly prisma: PrismaService,
+    private readonly claims: ClaimsService,
+    private readonly partners: PartnersService,
   ) {}
+
+  @Get('claims/contested')
+  @Roles(Role.ADMIN)
+  listContestedClaims() {
+    return this.claims.listContestedTracks();
+  }
+
+  @Get('partners')
+  @Roles(Role.ADMIN)
+  listPartners() {
+    return this.partners.listPartnersSummary();
+  }
 
   @Post('charts/:slug/freeze')
   @Roles(Role.ADMIN)

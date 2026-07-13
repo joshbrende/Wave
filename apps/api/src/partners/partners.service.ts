@@ -114,6 +114,29 @@ export class PartnersService {
     }
   }
 
+  listPartnersSummary() {
+    return this.prisma.partner
+      .findMany({
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          _count: {
+            select: { ingestJobs: true },
+          },
+        },
+        orderBy: { name: 'asc' },
+      })
+      .then((partners) =>
+        partners.map((partner) => ({
+          id: partner.id,
+          name: partner.name,
+          slug: partner.slug,
+          ingestJobCount: partner._count.ingestJobs,
+        })),
+      );
+  }
+
   private async findMappedCreatorProfileId(
     creatorExternalId?: string,
   ): Promise<string | undefined> {

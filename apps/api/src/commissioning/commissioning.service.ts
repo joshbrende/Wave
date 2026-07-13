@@ -143,6 +143,20 @@ export class CommissioningService {
     return campaigns.map((campaign) => this.toPublicDto(campaign));
   }
 
+  async listAdminCampaigns() {
+    const campaigns = await this.prisma.commissionCampaign.findMany({
+      include: CAMPAIGN_INCLUDE,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return campaigns.map((campaign) => this.toAdminDto(campaign));
+  }
+
+  async getAdminCampaign(campaignId: string) {
+    const campaign = await this.requireCampaign(campaignId);
+    return this.toAdminDto(campaign);
+  }
+
   async getCampaign(campaignId: string) {
     const campaign = await this.requireCampaign(campaignId);
     return this.toPublicDto(campaign);
@@ -421,9 +435,21 @@ export class CommissioningService {
   }
 
   private toAdminDto(campaign: CampaignRecord) {
-    return {
+    const dto = {
       ...this.toPublicDto(campaign),
       winnerShortlistId: campaign.winnerShortlistId,
     };
+
+    if (campaign.winnerShortlist) {
+      return {
+        ...dto,
+        winner: {
+          id: campaign.winnerShortlist.id,
+          displayName: campaign.winnerShortlist.displayName,
+        },
+      };
+    }
+
+    return dto;
   }
 }

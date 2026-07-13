@@ -71,11 +71,18 @@ export default function HomeScreen() {
         <Text style={styles.brand}>Wavelength</Text>
         <Text style={styles.headline}>AI music discovery with creator signals.</Text>
         <Text style={styles.copy}>Browse tracks, follow verified creators, and catch global chart movement as it happens.</Text>
-        <Link asChild href="/(app)/browse">
-          <Pressable style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
-            <Text style={styles.ctaText}>Browse tracks</Text>
-          </Pressable>
-        </Link>
+        <View style={styles.heroActions}>
+          <Link asChild href="/(app)/browse">
+            <Pressable style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
+              <Text style={styles.ctaText}>Browse tracks</Text>
+            </Pressable>
+          </Link>
+          <Link asChild href="/(app)/commission">
+            <Pressable style={({ pressed }) => [styles.ctaSecondary, pressed && styles.ctaPressed]}>
+              <Text style={styles.ctaSecondaryText}>Commission votes</Text>
+            </Pressable>
+          </Link>
+        </View>
       </Animated.View>
 
       <View style={styles.section}>
@@ -122,12 +129,30 @@ const styles = StyleSheet.create({
   },
   cta: {
     alignItems: 'center',
-    alignSelf: 'flex-start',
     backgroundColor: tokens.colors.magenta,
     borderRadius: 16,
-    marginTop: tokens.space.md,
     paddingHorizontal: tokens.space.lg,
     paddingVertical: tokens.space.md,
+  },
+  ctaSecondary: {
+    alignItems: 'center',
+    borderColor: tokens.colors.yellow,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: tokens.space.lg,
+    paddingVertical: tokens.space.md,
+  },
+  ctaSecondaryText: {
+    color: tokens.colors.yellow,
+    fontFamily: tokens.fonts.body,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  heroActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: tokens.space.sm,
+    marginTop: tokens.space.md,
   },
   ctaPressed: {
     transform: [{ scale: 0.98 }],

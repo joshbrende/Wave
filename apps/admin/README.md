@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wavelength Admin Portal
 
-## Getting Started
+Next.js curator portal for Wavelength (`apps/admin`). Authenticates with Clerk, calls the Nest API at `/v1`, and requires the `ADMIN` role from `GET /v1/me`.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20+
+- Running Wavelength API (`apps/api`) with Postgres
+- Clerk application with the same project credentials as the API
+
+## Environment
+
+Create `apps/admin/.env.local`:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_API_URL=http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The API must have `CLERK_SECRET_KEY` configured so bearer tokens from Clerk validate on Nest routes.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Grant admin access by adding the `ADMIN` role to your Wavelength user record (via seed or direct DB update on `UserRole`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Install & run
 
-## Learn More
+```bash
+cd apps/admin
+npm install
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open `http://localhost:3001` (or the port Next assigns). Unauthenticated users are redirected to `/sign-in`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Build
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cd apps/admin
+npm run build
+npm run start
+```
 
-## Deploy on Vercel
+## Portal sections
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Route | Purpose |
+|-------|---------|
+| `/dashboard` | Summary cards and quick links |
+| `/commission` | Campaign list |
+| `/commission/new` | Open a campaign (`POST /v1/admin/commission/campaigns`) |
+| `/commission/[id]` | Close, decline, release; winner shown here only |
+| `/charts` | Freeze chart snapshot (`POST /v1/admin/charts/:slug/freeze`) |
+| `/claims` | Contested tracks (`GET /v1/admin/claims/contested`) |
+| `/partners` | Partner ingest counts (`GET /v1/admin/partners`) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Security notes
+
+- All `(admin)` routes are protected by Clerk middleware and an in-layout `ADMIN` role gate.
+- Commission winner identity is rendered only on the campaign detail page, never on the public listener API before release.
+- Admin list endpoints redact winner metadata; use the campaign detail endpoint for winner fields.
+
+## Scripts
+
+- `npm run dev` — local development
+- `npm run build` — production build
+- `npm run start` — run production server
+- `npm run lint` — ESLint

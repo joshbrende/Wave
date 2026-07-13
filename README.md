@@ -8,6 +8,8 @@ The Phase 2 listener app lives in `apps/listener`. See `apps/listener/README.md`
 
 Phase 3 adds the commissioning loop: admin opens campaigns, listeners vote and boost, winner stays secret until release. See [Commissioning runbook](#commissioning-runbook) below.
 
+The Phase 4 admin portal lives in `apps/admin`. See `apps/admin/README.md` for the curator runbook, Clerk setup, and admin build commands.
+
 ## Requirements
 
 - Node.js 20 or newer

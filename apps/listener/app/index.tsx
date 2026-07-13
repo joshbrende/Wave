@@ -1,31 +1,28 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '@clerk/clerk-expo';
+import { Redirect } from 'expo-router';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { tokens } from '../src/theme/tokens';
 
 export default function HomeScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.brand}>Wavelength</Text>
-      <Text style={styles.copy}>Listener app coming online.</Text>
-    </View>
-  );
+  const { isLoaded, isSignedIn } = useAuth();
+
+  if (!isLoaded) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator color={tokens.colors.magenta} />
+      </View>
+    );
+  }
+
+  return <Redirect href={isSignedIn ? '/(app)/home' : '/sign-in'} />;
 }
 
 const styles = StyleSheet.create({
-  brand: {
-    color: '#FFFFFF',
-    fontSize: 48,
-    fontWeight: '900',
-    letterSpacing: -1.5,
-  },
   container: {
     alignItems: 'center',
-    backgroundColor: '#1A1A1A',
+    backgroundColor: tokens.colors.charcoal,
     flex: 1,
-    gap: 12,
     justifyContent: 'center',
-    padding: 24,
-  },
-  copy: {
-    color: '#C4B59A',
-    fontSize: 16,
   },
 });

@@ -6,6 +6,12 @@ import { computeChartScore } from './chart-score';
 import { FreezeStore } from './freeze-store.service';
 
 type RecomputeResult = { snapshotId: string } | { frozen: true };
+const DISCOVERABLE_TRACK_STATUSES = [
+  TrackStatus.PUBLISHED,
+  TrackStatus.COMMISSION_ELIGIBLE,
+  TrackStatus.COMMISSIONED,
+  TrackStatus.COMMISSION_RELEASED,
+];
 
 @Injectable()
 export class ChartsService {
@@ -50,7 +56,7 @@ export class ChartsService {
             id: {
               in: trackIds,
             },
-            status: TrackStatus.PUBLISHED,
+            status: { in: DISCOVERABLE_TRACK_STATUSES },
           },
           select: {
             id: true,
@@ -136,6 +142,11 @@ export class ChartsService {
         id: true,
         computedAt: true,
         entries: {
+            where: {
+              track: {
+                status: { in: DISCOVERABLE_TRACK_STATUSES },
+              },
+            },
           orderBy: {
             rank: 'asc',
           },

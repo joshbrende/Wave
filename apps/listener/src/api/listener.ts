@@ -19,13 +19,11 @@ export type CatalogTrack = {
   aiOrigin: boolean;
   partner: {
     id: string;
-    legalName?: string;
     name: string;
     slug: string;
   } | null;
   creator: {
     id: string;
-    userId?: string;
     displayName: string | null;
     verified: boolean;
   } | null;
@@ -83,8 +81,9 @@ export type ListenerProfile = {
 
 export type PlaybackEventBody = {
   trackId: string;
+  sessionId: string;
   progressMs: number;
-  deviceHash?: string;
+  deviceHash: string;
 };
 
 export type CatalogTracksQuery = {
@@ -120,11 +119,17 @@ export function createListenerApi(api: Api) {
   };
 }
 
-export function makePlaybackEventBody(trackId: string, progressMs: number, deviceHash?: string): PlaybackEventBody {
+export function makePlaybackEventBody(
+  trackId: string,
+  sessionId: string,
+  progressMs: number,
+  deviceHash: string,
+): PlaybackEventBody {
   return {
     trackId,
+    sessionId,
     progressMs: Math.max(0, Math.trunc(progressMs)),
-    ...(deviceHash ? { deviceHash } : {}),
+    deviceHash,
   };
 }
 

@@ -25,6 +25,8 @@ export default function TrackPlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const listenerApi = useListenerApi();
   const soundRef = useRef<Audio.Sound | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
+  const deviceHashRef = useRef(createPlaybackDeviceHash());
   const lastEventRef = useRef({ progressMs: 0, sentAt: 0 });
   const [track, setTrack] = useState<CatalogTrack | null>(null);
   const [progressMs, setProgressMs] = useState(0);
@@ -58,6 +60,7 @@ export default function TrackPlayerScreen() {
         }
 
         setTrack(nextTrack);
+        sessionIdRef.current = session.sessionId;
         const { sound } = await Audio.Sound.createAsync(
           { uri: session.signedUrl },
           { progressUpdateIntervalMillis: 1000, shouldPlay: true },
@@ -86,6 +89,7 @@ export default function TrackPlayerScreen() {
 
     return () => {
       active = false;
+      sessionIdRef.current = null;
       const sound = soundRef.current;
       soundRef.current = null;
       if (sound) {
@@ -106,11 +110,14 @@ export default function TrackPlayerScreen() {
     const now = Date.now();
     const elapsed = now - lastEventRef.current.sentAt;
     const moved = Math.abs(nextProgressMs - lastEventRef.current.progressMs) >= 1000;
+    const sessionId = sessionIdRef.current;
 
-    if (moved && elapsed >= PLAYBACK_EVENT_THROTTLE_MS) {
+    if (sessionId && moved && elapsed >= PLAYBACK_EVENT_THROTTLE_MS) {
       lastEventRef.current = { progressMs: nextProgressMs, sentAt: now };
       try {
-        await listenerApi.recordPlaybackEvent(makePlaybackEventBody(trackId, nextProgressMs));
+        await listenerApi.recordPlaybackEvent(
+          makePlaybackEventBody(trackId, sessionId, nextProgressMs, deviceHashRef.current),
+        );
       } catch {
         // Playback should keep running even if analytics delivery is temporarily unavailable.
       }
@@ -282,6 +289,10 @@ function getProgressPercent(progressMs: number, durationMs: number | null) {
   }
 
   return Math.min(100, Math.max(0, (progressMs / durationMs) * 100));
+}
+
+function createPlaybackDeviceHash() {
+  return `listener-${Math.random().toString(36).slice(2)}`;
 }
 
 const styles = StyleSheet.create({

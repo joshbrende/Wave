@@ -1,10 +1,13 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { ListenerService } from '../../src/listener/listener.service';
 
 describe('ListenerService saves', () => {
   it('creates a save when the track is not already saved', async () => {
     const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'track-1' }),
+      },
       save: {
         findUnique: vi.fn().mockResolvedValue(null),
         create: vi.fn().mockResolvedValue({ id: 'save-1' }),
@@ -25,6 +28,9 @@ describe('ListenerService saves', () => {
 
   it('removes an existing save when toggled again', async () => {
     const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'track-1' }),
+      },
       save: {
         findUnique: vi.fn().mockResolvedValue({ id: 'save-1' }),
         create: vi.fn(),
@@ -39,6 +45,27 @@ describe('ListenerService saves', () => {
     });
     expect(prisma.save.delete).toHaveBeenCalledWith({ where: { id: 'save-1' } });
     expect(prisma.save.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects saves for tracks that are not discoverable', async () => {
+    const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue(null),
+      },
+      save: {
+        findUnique: vi.fn(),
+        create: vi.fn(),
+        delete: vi.fn(),
+      },
+    };
+    const service = new ListenerService(prisma as never);
+
+    await expect(service.toggleSave('user-1', 'track-hidden')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.save.findUnique).not.toHaveBeenCalled();
+    expect(prisma.save.create).not.toHaveBeenCalled();
+    expect(prisma.save.delete).not.toHaveBeenCalled();
   });
 
   it('lists saves for the current listener', async () => {
@@ -64,6 +91,9 @@ describe('ListenerService saves', () => {
 describe('ListenerService ratings', () => {
   it('upserts a 1-5 rating for a track', async () => {
     const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'track-1' }),
+      },
       rating: {
         upsert: vi.fn().mockResolvedValue({
           id: 'rating-1',
@@ -84,6 +114,23 @@ describe('ListenerService ratings', () => {
       update: { score: 5 },
       create: { userId: 'user-1', trackId: 'track-1', score: 5 },
     });
+  });
+
+  it('rejects ratings for tracks that are not discoverable', async () => {
+    const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue(null),
+      },
+      rating: {
+        upsert: vi.fn(),
+      },
+    };
+    const service = new ListenerService(prisma as never);
+
+    await expect(service.rateTrack('user-1', 'track-hidden', 5)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.rating.upsert).not.toHaveBeenCalled();
   });
 
   it('rejects ratings outside 1-5', async () => {
@@ -107,6 +154,9 @@ describe('ListenerService ratings', () => {
 describe('ListenerService follows', () => {
   it('creates a follow when the creator is not already followed', async () => {
     const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
       follow: {
         findUnique: vi.fn().mockResolvedValue(null),
         create: vi.fn().mockResolvedValue({ id: 'follow-1' }),
@@ -127,6 +177,9 @@ describe('ListenerService follows', () => {
 
   it('removes an existing follow when toggled again', async () => {
     const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
       follow: {
         findUnique: vi.fn().mockResolvedValue({ id: 'follow-1' }),
         create: vi.fn(),
@@ -143,6 +196,27 @@ describe('ListenerService follows', () => {
       where: { id: 'follow-1' },
     });
     expect(prisma.follow.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects follows for missing creator profiles', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+      follow: {
+        findUnique: vi.fn(),
+        create: vi.fn(),
+        delete: vi.fn(),
+      },
+    };
+    const service = new ListenerService(prisma as never);
+
+    await expect(service.toggleFollow('user-1', 'creator-missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.follow.findUnique).not.toHaveBeenCalled();
+    expect(prisma.follow.create).not.toHaveBeenCalled();
+    expect(prisma.follow.delete).not.toHaveBeenCalled();
   });
 
   it('lists follows for the current listener', async () => {

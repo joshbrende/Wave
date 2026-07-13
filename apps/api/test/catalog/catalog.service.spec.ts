@@ -351,9 +351,13 @@ describe('CatalogService public catalog reads', () => {
     };
     const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
 
-    await expect(
-      service.listPublishedTracks({ category: 'synthwave', q: 'neon', limit: 5 }),
-    ).resolves.toEqual([
+    const result = await service.listPublishedTracks({
+      category: 'synthwave',
+      q: 'neon',
+      limit: 5,
+    });
+
+    expect(result).toEqual([
       expect.objectContaining({
         id: 'track-1',
         title: 'Neon Pulse',
@@ -361,6 +365,22 @@ describe('CatalogService public catalog reads', () => {
         aiOrigin: true,
       }),
     ]);
+    expect(result[0]).toEqual(
+      expect.objectContaining({
+        creator: {
+          id: 'creator-1',
+          displayName: 'Mira',
+          verified: true,
+        },
+        partner: {
+          id: 'partner-1',
+          name: 'Arcade',
+          slug: undefined,
+        },
+      }),
+    );
+    expect(result[0].creator).not.toHaveProperty('userId');
+    expect(result[0].partner).not.toHaveProperty('legalName');
     expect(prisma.track.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -381,6 +401,44 @@ describe('CatalogService public catalog reads', () => {
         },
         orderBy: { createdAt: 'desc' },
         take: 5,
+      }),
+    );
+  });
+
+  it('keeps commissioned track detail artist-safe before release', async () => {
+    const prisma = {
+      track: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: 'track-1',
+          title: 'Neon Pulse',
+          status: 'COMMISSIONED',
+          aiOrigin: true,
+          partner: { id: 'partner-1', name: 'Arcade FM', brandingName: 'Arcade' },
+          creator: {
+            id: 'creator-1',
+            verified: true,
+            user: { id: 'secret-user-1', displayName: 'Mira' },
+          },
+          categories: [
+            { category: { id: 'cat-1', slug: 'synthwave', name: 'Synthwave' } },
+          ],
+        }),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    const result = await service.getPublishedTrack('track-1');
+
+    expect(result.creator).not.toHaveProperty('userId');
+    expect(result.partner).not.toHaveProperty('legalName');
+    expect(result).toEqual(
+      expect.objectContaining({
+        status: 'COMMISSIONED',
+        creator: {
+          id: 'creator-1',
+          displayName: 'Mira',
+          verified: true,
+        },
       }),
     );
   });

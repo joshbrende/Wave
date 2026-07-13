@@ -25,7 +25,7 @@ describe('createListenerApi', () => {
     const listenerApi = createListenerApi(api);
 
     await listenerApi.createPlaybackSession('track-1');
-    await listenerApi.recordPlaybackEvent(makePlaybackEventBody('track-1', 3210));
+    await listenerApi.recordPlaybackEvent(makePlaybackEventBody('track-1', 'session-1', 3210, 'device-1'));
     await listenerApi.toggleSave('track-1');
     await listenerApi.rateTrack('track-1', 5);
     await listenerApi.toggleFollow('creator-1');
@@ -35,7 +35,12 @@ describe('createListenerApi', () => {
       method: 'POST',
     });
     expect(api).toHaveBeenNthCalledWith(2, '/v1/playback/events', {
-      body: JSON.stringify({ trackId: 'track-1', progressMs: 3210 }),
+      body: JSON.stringify({
+        trackId: 'track-1',
+        sessionId: 'session-1',
+        progressMs: 3210,
+        deviceHash: 'device-1',
+      }),
       method: 'POST',
     });
     expect(api).toHaveBeenNthCalledWith(3, '/v1/listener/saves', {

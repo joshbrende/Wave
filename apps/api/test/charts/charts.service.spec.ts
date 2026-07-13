@@ -66,7 +66,14 @@ describe('ChartsService', () => {
         id: {
           in: ['track-low', 'track-high'],
         },
-        status: 'PUBLISHED',
+        status: {
+          in: [
+            'PUBLISHED',
+            'COMMISSION_ELIGIBLE',
+            'COMMISSIONED',
+            'COMMISSION_RELEASED',
+          ],
+        },
       },
       select: {
         id: true,
@@ -119,5 +126,64 @@ describe('ChartsService', () => {
     expect(freezeStore.isFrozen).toHaveBeenCalledWith('global');
     expect(prisma.chartSnapshot.create).not.toHaveBeenCalled();
     expect(notifications.publish).not.toHaveBeenCalled();
+  });
+
+  it('loads latest snapshots with only discoverable track entries', async () => {
+    const localPrisma = {
+      chartDefinition: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'chart-global',
+          slug: 'global',
+          name: 'Global',
+          windowDays: 7,
+        }),
+      },
+      chartSnapshot: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: 'snapshot-1',
+          computedAt: new Date('2026-07-13T00:00:00.000Z'),
+          entries: [
+            {
+              id: 'entry-1',
+              rank: 1,
+              score: 12,
+              track: { id: 'track-1', title: 'Neon Pulse', status: 'PUBLISHED' },
+            },
+          ],
+        }),
+      },
+    };
+    const service = new ChartsService(localPrisma as never, notifications as never);
+
+    await expect(service.latest('global')).resolves.toMatchObject({
+      snapshot: {
+        entries: [
+          {
+            id: 'entry-1',
+            track: { id: 'track-1', status: 'PUBLISHED' },
+          },
+        ],
+      },
+    });
+    expect(localPrisma.chartSnapshot.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          entries: expect.objectContaining({
+            where: {
+              track: {
+                status: {
+                  in: [
+                    'PUBLISHED',
+                    'COMMISSION_ELIGIBLE',
+                    'COMMISSIONED',
+                    'COMMISSION_RELEASED',
+                  ],
+                },
+              },
+            },
+          }),
+        }),
+      }),
+    );
   });
 });

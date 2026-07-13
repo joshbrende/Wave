@@ -334,14 +334,12 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
       ? {
           id: track.partner.id,
           name: track.partner.brandingName ?? track.partner.name,
-          legalName: track.partner.name,
           slug: track.partner.slug,
         }
       : null,
     creator: track.creator
       ? {
           id: track.creator.id,
-          userId: track.creator.user.id,
           displayName: track.creator.user.displayName,
           verified: track.creator.verified,
         }

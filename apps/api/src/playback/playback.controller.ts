@@ -28,6 +28,10 @@ export class RecordPlaybackEventDto {
   @IsNotEmpty()
   trackId!: string;
 
+  @IsString()
+  @IsNotEmpty()
+  sessionId!: string;
+
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -71,6 +75,7 @@ export class PlaybackController {
     return this.playback.recordEvent({
       userId: user.id,
       trackId: body.trackId,
+      sessionId: body.sessionId,
       progressMs: body.progressMs,
       deviceHash: body.deviceHash,
       requestIp: request.ip,

@@ -48,7 +48,7 @@ export default async function DiscoverPage({ searchParams }: DiscoverProps) {
         generationPlatform: params.generationPlatform,
       }),
       fetchCommissionCampaigns().catch(() => []),
-      fetchGenerationPlatforms(),
+      fetchGenerationPlatforms().catch(() => []),
     ]);
   } catch {
     return (
@@ -69,6 +69,7 @@ export default async function DiscoverPage({ searchParams }: DiscoverProps) {
     }
   }
 
+  const hasActiveFilters = Boolean(params.outputClass || params.generationPlatform);
   const trackById = new Map(tracks.map((track) => [track.id, track]));
   const [hero, ...rest] = tracks;
   const discoverGrid = rest.slice(0, 6);
@@ -83,14 +84,6 @@ export default async function DiscoverPage({ searchParams }: DiscoverProps) {
     if (next.generationPlatform) search.set('generationPlatform', next.generationPlatform);
     const query = search.toString();
     return `/discover${query ? `?${query}` : ''}`;
-  }
-
-  if (!hero) {
-    return (
-      <EmptyState>
-        No published tracks yet. Run <code>npx prisma db seed</code> in apps/api.
-      </EmptyState>
-    );
   }
 
   return (
@@ -161,6 +154,22 @@ export default async function DiscoverPage({ searchParams }: DiscoverProps) {
         </div>
       </section>
 
+      {!hero ? (
+        hasActiveFilters ? (
+          <EmptyState>
+            No tracks match the selected filters.{' '}
+            <Link href="/discover" className="text-primary underline-offset-4 hover:underline">
+              Clear filters
+            </Link>{' '}
+            to browse the full catalog.
+          </EmptyState>
+        ) : (
+          <EmptyState>
+            No published tracks yet. Run <code>npx prisma db seed</code> in apps/api.
+          </EmptyState>
+        )
+      ) : (
+        <>
       <section className="mb-10 grid gap-4 lg:grid-cols-[1.4fr_1fr]" aria-label="Featured">
         <HeroTrack track={hero} queue={tracks} saved={savedIds.has(hero.id)} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
@@ -244,6 +253,8 @@ export default async function DiscoverPage({ searchParams }: DiscoverProps) {
           ))}
         </div>
       </section>
+        </>
+      )}
     </>
   );
 }

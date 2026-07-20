@@ -33,13 +33,16 @@ export default async function StudiosPage() {
           },
           {
             title: 'Catalog signals',
-            body: 'Track counts show the available releases from each platform.',
+            body: 'Track counts reflect the loaded catalog sample, not the full archive.',
           },
         ]}
       />
 
       <section className="mb-8">
-        <SectionHeader title="Platforms in this catalog" hint={`${platforms.length} platforms`} />
+        <SectionHeader
+          title="Platforms in this catalog"
+          hint={`From loaded catalog · ${platforms.length} platforms`}
+        />
         {platforms.length === 0 ? (
           <EmptyState>No generation platforms are available yet.</EmptyState>
         ) : (

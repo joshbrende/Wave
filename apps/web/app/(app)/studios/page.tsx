@@ -1,68 +1,59 @@
-import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { EmptyState, FeatureStrip, InfoPanel, PageHeader, SectionHeader } from '@/src/components/PageChrome';
-import { fetchTracks } from '@/src/lib/api';
+import { EmptyState, FeatureStrip, PageHeader, SectionHeader } from '@/src/components/PageChrome';
+import { fetchGenerationPlatforms, fetchTracks, outputClassLabel } from '@/src/lib/api';
 
 export const dynamic = 'force-dynamic';
 
 export default async function StudiosPage() {
-  const tracks = await fetchTracks({ limit: 48 }).catch(() => []);
-  const partners = new Map<string, { name: string; count: number; slug: string }>();
+  const [platforms, tracks] = await Promise.all([
+    fetchGenerationPlatforms().catch(() => []),
+    fetchTracks({ limit: 100 }).catch(() => []),
+  ]);
+  const trackCounts = new Map<string, number>();
 
   for (const track of tracks) {
-    if (!track.partner) continue;
-    const existing = partners.get(track.partner.id);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      partners.set(track.partner.id, {
-        name: track.partner.name,
-        slug: track.partner.slug,
-        count: 1,
-      });
-    }
+    const slug = track.generationPlatform.slug;
+    trackCounts.set(slug, (trackCounts.get(slug) ?? 0) + 1);
   }
-
-  const rows = [...partners.values()].sort((a, b) => b.count - a.count);
 
   return (
     <>
-      <PageHeader title="AI studios" hint="Partner generation pipelines into Wave" />
+      <PageHeader title="Studios" hint="Generation platforms represented in the Wave catalog" />
 
       <FeatureStrip
         items={[
           {
-            title: 'Partner ingest',
-            body: 'Studios push catalog with attribution, rights, and quality scorecards back.',
+            title: 'Generation platforms',
+            body: 'See the tools represented across the current catalog.',
           },
           {
-            title: 'Creator claims',
-            body: 'Human creators can claim AI-origin works with verified precedence.',
+            title: 'Output details',
+            body: 'Each platform includes its default output class for discovery.',
           },
           {
-            title: 'Revenue splits',
-            body: 'Streaming, boosts, and commission releases allocate via Wave ledger rules.',
+            title: 'Catalog signals',
+            body: 'Track counts show the available releases from each platform.',
           },
         ]}
       />
 
       <section className="mb-8">
-        <SectionHeader title="Studios in this catalog" hint={`${rows.length} partners`} />
-        {rows.length === 0 ? (
-          <EmptyState>No partner-attributed tracks yet.</EmptyState>
+        <SectionHeader title="Platforms in this catalog" hint={`${platforms.length} platforms`} />
+        {platforms.length === 0 ? (
+          <EmptyState>No generation platforms are available yet.</EmptyState>
         ) : (
           <div className="flex flex-col gap-2">
-            {rows.map((partner) => (
-              <Card key={partner.slug}>
+            {platforms.map((platform) => (
+              <Card key={platform.slug}>
                 <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
                   <div>
-                    <p className="text-sm font-semibold">{partner.name}</p>
-                    <p className="text-xs text-muted-foreground">{partner.slug}</p>
+                    <p className="text-sm font-semibold">{platform.name}</p>
+                    <p className="text-xs text-muted-foreground">{platform.slug}</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="secondary">Partner studio</Badge>
-                    <Badge variant="outline">{partner.count} tracks</Badge>
+                    <Badge variant="secondary">{outputClassLabel(platform.defaultOutputClass)}</Badge>
+                    <Badge variant="outline">{trackCounts.get(platform.slug) ?? 0} tracks</Badge>
                   </div>
                 </CardContent>
               </Card>
@@ -70,16 +61,6 @@ export default async function StudiosPage() {
           </div>
         )}
       </section>
-
-      <InfoPanel title="Built for AI-first distribution">
-        <p>
-          Wave is built for AI-first distribution — not a legacy artist clone. Studios (Suno-class
-          tools and beyond) get charts signal, co-branding, and commission economics.
-        </p>
-        <p>
-          <Link href="/commission">See commission desk →</Link>
-        </p>
-      </InfoPanel>
     </>
   );
 }

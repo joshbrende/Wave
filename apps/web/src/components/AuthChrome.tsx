@@ -4,10 +4,10 @@ import { type ReactNode } from 'react';
 import { Disc3, Mic2, Sparkles, TrendingUp } from 'lucide-react';
 
 const FEATURES = [
-  { icon: Disc3, title: 'Stream AI catalog', body: 'Discover, save, and rate tracks from partner studios.' },
+  { icon: Disc3, title: 'Stream the catalog', body: 'Discover, save, and rate new music.' },
   { icon: TrendingUp, title: 'Live charts', body: 'Listener saves and ratings feed real chart rankings.' },
   { icon: Sparkles, title: 'Commission moments', body: 'Vote and boost campaigns to crown the next drop.' },
-  { icon: Mic2, title: 'Creator studio', body: 'Claim partner tracks, publish releases, track payouts.' },
+  { icon: Mic2, title: 'Creator studio', body: 'Claim catalog tracks, publish releases, track payouts.' },
 ];
 
 export function AuthChrome({
@@ -47,7 +47,7 @@ export function AuthChrome({
           <h1 className="mt-3 font-display text-4xl font-bold leading-tight tracking-tight">
             {mode === 'sign-in'
               ? 'Pick up where your queue left off.'
-              : 'Your account for AI-native music.'}
+              : 'Your account for music discovery.'}
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-white/65">
             One login for listening, creator studio, commissions, and payouts — synced through

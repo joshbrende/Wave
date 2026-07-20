@@ -16,6 +16,11 @@ export type GenerationPlatformRef = {
   name: string;
 };
 
+export type GenerationPlatform = GenerationPlatformRef & {
+  defaultOutputClass: TrackOutputClass;
+  sortOrder: number;
+};
+
 export type CatalogTrack = {
   id: string;
   title: string;
@@ -105,13 +110,25 @@ export async function fetchCategories() {
   return apiGet<Category[]>('/catalog/categories');
 }
 
-export async function fetchTracks(params?: { category?: string; q?: string; limit?: number }) {
+export async function fetchTracks(params?: {
+  category?: string;
+  q?: string;
+  limit?: number;
+  outputClass?: TrackOutputClass;
+  generationPlatform?: string;
+}) {
   const search = new URLSearchParams();
   if (params?.category) search.set('category', params.category);
   if (params?.q) search.set('q', params.q);
   if (params?.limit) search.set('limit', String(params.limit));
+  if (params?.outputClass) search.set('outputClass', params.outputClass);
+  if (params?.generationPlatform) search.set('generationPlatform', params.generationPlatform);
   const query = search.toString();
   return apiGet<CatalogTrack[]>(`/catalog/tracks${query ? `?${query}` : ''}`);
+}
+
+export async function fetchGenerationPlatforms() {
+  return apiGet<GenerationPlatform[]>('/catalog/platforms');
 }
 
 export async function fetchTrack(id: string) {

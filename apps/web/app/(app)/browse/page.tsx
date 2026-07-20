@@ -10,6 +10,7 @@ type BrowseProps = {
 
 export default async function BrowsePage({ searchParams }: BrowseProps) {
   const params = await searchParams;
+  const isCommissionLens = params.lens === 'commission';
   const [categories, allTracks] = await Promise.all([
     fetchCategories(),
     fetchTracks({
@@ -20,13 +21,11 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
   ]);
 
   const tracks =
-    params.lens === 'commission'
+    isCommissionLens
       ? allTracks.filter((track) =>
           ['COMMISSION_ELIGIBLE', 'COMMISSIONED', 'COMMISSION_RELEASED'].includes(track.status),
         )
-      : params.lens === 'partner'
-        ? allTracks.filter((track) => Boolean(track.partner))
-        : allTracks;
+      : allTracks;
 
   function lensHref(lens?: string) {
     const search = new URLSearchParams();
@@ -41,28 +40,25 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
     <>
       <PageHeader
         title="Browse"
-        hint={params.q ? `Results for “${params.q}”` : 'AI catalog with studio attribution'}
+        hint={params.q ? `Results for “${params.q}”` : 'Tracks with generation platform and output details'}
       />
 
       <div className="mb-3 flex flex-wrap gap-2">
-        <FilterChip href={lensHref(undefined)} active={!params.lens}>
-          All AI tracks
+        <FilterChip href={lensHref(undefined)} active={!isCommissionLens}>
+          All tracks
         </FilterChip>
-        <FilterChip href={lensHref('commission')} active={params.lens === 'commission'}>
+        <FilterChip href={lensHref('commission')} active={isCommissionLens}>
           Commission pipeline
-        </FilterChip>
-        <FilterChip href={lensHref('partner')} active={params.lens === 'partner'}>
-          Partner studios
         </FilterChip>
       </div>
 
       <div className="mb-8 flex flex-wrap gap-2">
         <FilterChip
           href={
-            params.q || params.lens
+            params.q || isCommissionLens
               ? `/browse?${new URLSearchParams({
                   ...(params.q ? { q: params.q } : {}),
-                  ...(params.lens ? { lens: params.lens } : {}),
+                  ...(isCommissionLens ? { lens: 'commission' } : {}),
                 }).toString()}`
               : '/browse'
           }
@@ -74,7 +70,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
           const search = new URLSearchParams();
           search.set('category', category.slug);
           if (params.q) search.set('q', params.q);
-          if (params.lens) search.set('lens', params.lens);
+          if (isCommissionLens) search.set('lens', 'commission');
           return (
             <FilterChip
               key={category.id}

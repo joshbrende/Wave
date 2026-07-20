@@ -123,7 +123,7 @@ export default async function CreatorDashboardPage() {
           <KpiCard
             label="Published"
             value={stats.publishedCount}
-            hint="Live on Wave with AI-origin disclosure"
+            hint="Live on Wave with platform and output class"
           />
         </div>
 

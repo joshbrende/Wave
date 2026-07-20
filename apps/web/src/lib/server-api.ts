@@ -1,0 +1,301 @@
+import { auth } from '@clerk/nextjs/server';
+import { ApiUnavailableError } from '@/src/lib/api-errors';
+import type { GenerationPlatformRef, TrackOutputClass } from '@/src/lib/api';
+
+export type MeUser = {
+  id: string;
+  clerkUserId: string;
+  email: string | null;
+  displayName: string | null;
+  roles: string[];
+  creatorProfile?: {
+    bio: string | null;
+    dayJob: string | null;
+  } | null;
+};
+
+type ApiErrorBody = {
+  message?: string | string[];
+  error?: string;
+};
+
+function normalizeBaseUrl(baseUrl: string) {
+  return baseUrl.replace(/\/$/, '');
+}
+
+function parseErrorMessage(body: string, fallback: string) {
+  if (!body) return fallback;
+  try {
+    const parsed = JSON.parse(body) as ApiErrorBody;
+    if (Array.isArray(parsed.message)) return parsed.message.join(', ');
+    return parsed.message || parsed.error || body;
+  } catch {
+    return body;
+  }
+}
+
+export function getApiBaseUrl() {
+  return process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+}
+
+export async function createServerApiClient() {
+  const { getToken } = await auth();
+
+  return async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const token = await getToken();
+    const headers = new Headers(init.headers);
+
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+
+    let res: Response;
+    try {
+      res = await fetch(`${normalizeBaseUrl(getApiBaseUrl())}${path}`, {
+        ...init,
+        headers,
+        cache: 'no-store',
+      });
+    } catch {
+      throw new ApiUnavailableError(
+        `Could not reach Wave API at ${normalizeBaseUrl(getApiBaseUrl())}`,
+        'offline',
+      );
+    }
+
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(parseErrorMessage(body, res.statusText));
+    }
+
+    if (res.status === 204) {
+      return undefined as T;
+    }
+
+    return res.json() as Promise<T>;
+  };
+}
+
+export type PlaybackSession = {
+  sessionId: string;
+  trackId: string;
+  signedUrl: string;
+  expiresAt: string;
+};
+
+export async function fetchMe() {
+  const api = await createServerApiClient();
+  return api<MeUser>('/v1/me');
+}
+
+export async function createPlaybackSession(trackId: string) {
+  const api = await createServerApiClient();
+  return api<PlaybackSession>('/v1/playback/sessions', {
+    method: 'POST',
+    body: JSON.stringify({ trackId }),
+  });
+}
+
+export async function recordPlaybackEvent(input: {
+  trackId: string;
+  sessionId: string;
+  progressMs: number;
+}) {
+  const api = await createServerApiClient();
+  return api<{ id: string; counted: boolean; progressMs: number }>('/v1/playback/events', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export type BoostCheckoutResponse = {
+  boostId: string;
+  checkoutUrl: string;
+  amountCents: number;
+  weightAdd: number;
+  status: string;
+};
+
+export async function castVote(campaignId: string, shortlistEntryId: string) {
+  const api = await createServerApiClient();
+  return api<unknown>(
+    `/v1/commission/campaigns/${encodeURIComponent(campaignId)}/votes`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ shortlistEntryId }),
+    },
+  );
+}
+
+export async function createBoost(
+  campaignId: string,
+  shortlistEntryId: string,
+  amountCents: number,
+) {
+  const api = await createServerApiClient();
+  return api<BoostCheckoutResponse>(
+    `/v1/commission/campaigns/${encodeURIComponent(campaignId)}/boosts`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ shortlistEntryId, amountCents }),
+    },
+  );
+}
+
+export type SaveRecord = {
+  id: string;
+  trackId: string;
+  createdAt: string;
+  track: import('./api').CatalogTrack | null;
+};
+
+export type FollowRecord = {
+  id: string;
+  creatorProfileId: string;
+  createdAt: string;
+  creator: {
+    id: string;
+    displayName: string | null;
+    email: string | null;
+    verified: boolean;
+    bio: string | null;
+  } | null;
+};
+
+export type BoostRecord = {
+  id: string;
+  status: string;
+  campaignId: string;
+  amountCents: number;
+};
+
+export type ClaimInboxTrack = {
+  id: string;
+  title: string;
+  status: string;
+  aiOrigin: boolean;
+  createdAt: string;
+  partner: {
+    id: string;
+    name: string;
+    brandingName: string | null;
+    slug: string;
+  } | null;
+};
+
+export type SubmitClaimResult =
+  | { status: 'contested' }
+  | { status: 'partner_attributed' }
+  | { status: 'verified'; trackId: string; claimId: string };
+
+export async function listSaves() {
+  const api = await createServerApiClient();
+  return api<SaveRecord[]>('/v1/listener/saves');
+}
+
+export async function toggleSave(trackId: string) {
+  const api = await createServerApiClient();
+  return api<{ trackId: string; saved: boolean }>('/v1/listener/saves', {
+    method: 'POST',
+    body: JSON.stringify({ trackId }),
+  });
+}
+
+export async function listFollows() {
+  const api = await createServerApiClient();
+  return api<FollowRecord[]>('/v1/listener/follows');
+}
+
+export async function toggleFollow(creatorProfileId: string) {
+  const api = await createServerApiClient();
+  return api<{ creatorProfileId: string; following: boolean }>('/v1/listener/follows', {
+    method: 'POST',
+    body: JSON.stringify({ creatorProfileId }),
+  });
+}
+
+export async function rateTrack(trackId: string, score: number) {
+  const api = await createServerApiClient();
+  return api<{ trackId: string; score: number }>('/v1/listener/ratings', {
+    method: 'POST',
+    body: JSON.stringify({ trackId, score }),
+  });
+}
+
+export async function fetchBoost(boostId: string) {
+  const api = await createServerApiClient();
+  return api<BoostRecord>(`/v1/commission/boosts/${encodeURIComponent(boostId)}`);
+}
+
+export async function listCreatorInbox() {
+  const api = await createServerApiClient();
+  return api<ClaimInboxTrack[]>('/v1/creator/inbox');
+}
+
+export async function submitClaim(trackId: string) {
+  const api = await createServerApiClient();
+  return api<SubmitClaimResult>('/v1/claims', {
+    method: 'POST',
+    body: JSON.stringify({ trackId }),
+  });
+}
+
+export type CreatorCommissionSummary = {
+  campaignId: string;
+  status: string;
+  badge: 'voting' | 'commissioned_tba' | 'released';
+  winnerDisplayName?: string;
+};
+
+export type CreatorTrack = {
+  id: string;
+  title: string;
+  status: string;
+  aiOrigin: boolean;
+  outputClass: TrackOutputClass;
+  generationPlatform: GenerationPlatformRef;
+  createdAt?: string;
+  partner?: {
+    id?: string;
+    name: string;
+    brandingName?: string | null;
+    slug?: string;
+  } | null;
+  commission?: CreatorCommissionSummary | null;
+};
+
+export type CreatorStats = {
+  plays7d: number;
+  trackCount: number;
+  publishedCount: number;
+};
+
+export type CreatorPayouts = {
+  totals: Record<string, number>;
+};
+
+export async function listCreatorTracks() {
+  const api = await createServerApiClient();
+  return api<CreatorTrack[]>('/v1/creator/tracks');
+}
+
+export async function getCreatorStats() {
+  const api = await createServerApiClient();
+  return api<CreatorStats>('/v1/creator/stats');
+}
+
+export async function getCreatorPayouts() {
+  const api = await createServerApiClient();
+  return api<CreatorPayouts>('/v1/creator/payouts');
+}
+
+export async function publishCreatorTrack(trackId: string) {
+  const api = await createServerApiClient();
+  return api<{ id: string; status: string; aiOrigin: boolean }>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/publish`,
+    { method: 'POST' },
+  );
+}

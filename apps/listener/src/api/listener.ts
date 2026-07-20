@@ -12,11 +12,24 @@ export type CatalogCategory = {
   source?: string;
 };
 
+export type TrackOutputClass =
+  | 'FULL_SONG'
+  | 'INSTRUMENTAL'
+  | 'DAW_ASSISTED'
+  | 'OPEN_SOURCE';
+
+export type GenerationPlatformRef = {
+  slug: string;
+  name: string;
+};
+
 export type CatalogTrack = {
   id: string;
   title: string;
   status: string;
   aiOrigin: boolean;
+  outputClass: TrackOutputClass;
+  generationPlatform: GenerationPlatformRef;
   partner: {
     id: string;
     name: string;
@@ -63,8 +76,21 @@ export type PlaybackSession = {
 export type ListenerSave = {
   id: string;
   trackId: string;
-  userId: string;
   createdAt: string;
+  track: CatalogTrack | null;
+};
+
+export type ListenerFollow = {
+  id: string;
+  creatorProfileId: string;
+  createdAt: string;
+  creator: {
+    id: string;
+    displayName: string | null;
+    email: string | null;
+    verified: boolean;
+    bio: string | null;
+  } | null;
 };
 
 export type ListenerProfile = {
@@ -114,6 +140,7 @@ export function createListenerApi(api: Api) {
     toggleSave: (trackId: string) => api<{ trackId: string; saved: boolean }>('/v1/listener/saves', postJson({ trackId })),
     rateTrack: (trackId: string, score: number) =>
       api<{ trackId: string; score: number }>('/v1/listener/ratings', postJson({ score, trackId })),
+    listFollows: () => api<ListenerFollow[]>('/v1/listener/follows'),
     toggleFollow: (creatorProfileId: string) =>
       api<{ creatorProfileId: string; following: boolean }>('/v1/listener/follows', postJson({ creatorProfileId })),
   };

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-label="Wave cover placeholder">
+  <circle cx="780" cy="520" r="460" fill="#B026FF" fill-opacity="0.35" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="6"/>
+  <circle cx="860" cy="520" r="300" fill="#B026FF"/>
+  <circle cx="320" cy="880" r="180" fill="#FFFFFF" fill-opacity="0.08"/>
+</svg>

@@ -1,0 +1,10 @@
+next-env.d.ts
+node_modules
+.next
+.env*.local
+
+# Large local demo audio (download into public/demo/preview.mp3)
+public/demo/*.mp3
+
+# clerk configuration (can include secrets)
+/.clerk/

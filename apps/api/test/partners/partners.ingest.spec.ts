@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PartnersService } from '../../src/partners/partners.service';
 
+const defaultPartnerMock = () => ({
+  id: 'partner-1',
+  defaultPlatformId: 'plat-1',
+  defaultPlatform: {
+    id: 'plat-1',
+    defaultOutputClass: 'FULL_SONG',
+  },
+});
+
 describe('PartnersService.ingest', () => {
   it('creates unclaimed track once per partner externalId', async () => {
     const partnerId = 'partner-1';
@@ -14,6 +23,9 @@ describe('PartnersService.ingest', () => {
     const prisma = {
       partnerIngestJob: {
         upsert: vi.fn(),
+      },
+      partner: {
+        findUnique: vi.fn(async () => defaultPartnerMock()),
       },
       track: {
         findUnique: vi.fn(async ({ where }) => {
@@ -65,6 +77,9 @@ describe('PartnersService.ingest', () => {
     const prisma = {
       partnerIngestJob: {
         upsert: vi.fn(),
+      },
+      partner: {
+        findUnique: vi.fn(async () => defaultPartnerMock()),
       },
       user: {
         findFirst: vi.fn(async () => ({
@@ -145,5 +160,70 @@ describe('PartnersService.ingest', () => {
       ),
     ).rejects.toThrow('Suspicious request IP');
     expect(prisma.partnerIngestJob.upsert).not.toHaveBeenCalled();
+  });
+
+  it('stamps outputClass and generationPlatform from partner default', async () => {
+    const prisma = {
+      partnerIngestJob: { upsert: vi.fn() },
+      partner: {
+        findUnique: vi.fn(async () => ({
+          id: 'partner-1',
+          defaultPlatformId: 'plat-1',
+          defaultPlatform: {
+            id: 'plat-1',
+            defaultOutputClass: 'FULL_SONG',
+          },
+        })),
+      },
+      track: {
+        findUnique: vi.fn(async () => null),
+        create: vi.fn(async ({ data }) => ({
+          id: 'track-1',
+          status: data.status,
+          partnerId: data.partnerId,
+          partnerExternalId: data.partnerExternalId,
+        })),
+      },
+    };
+
+    const partners = new PartnersService(prisma as never);
+    await partners.ingest('partner-1', {
+      externalId: 'ext-1',
+      title: 'Neon Pulse',
+      objectKey: 'partners/p1/ext-1/audio.wav',
+    });
+
+    expect(prisma.track.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          generationPlatformId: 'plat-1',
+          outputClass: 'FULL_SONG',
+        }),
+      }),
+    );
+  });
+
+  it('rejects ingest when partner has no default platform', async () => {
+    const prisma = {
+      partnerIngestJob: { upsert: vi.fn() },
+      partner: {
+        findUnique: vi.fn(async () => ({
+          id: 'partner-1',
+          defaultPlatformId: null,
+          defaultPlatform: null,
+        })),
+      },
+      track: { findUnique: vi.fn(async () => null), create: vi.fn() },
+    };
+
+    const partners = new PartnersService(prisma as never);
+    await expect(
+      partners.ingest('partner-1', {
+        externalId: 'ext-1',
+        title: 'Neon Pulse',
+        objectKey: 'x',
+      }),
+    ).rejects.toThrow(/default generation platform/i);
+    expect(prisma.track.create).not.toHaveBeenCalled();
   });
 });

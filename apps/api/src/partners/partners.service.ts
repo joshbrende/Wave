@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, TrackStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AbuseIpService } from '../trust/abuse-ip.service';
@@ -71,6 +71,17 @@ export class PartnersService {
     );
     const attributed = Boolean(creatorProfileId);
 
+    const partner = await this.prisma.partner.findUnique({
+      where: { id: partnerId },
+      select: {
+        defaultPlatformId: true,
+        defaultPlatform: { select: { id: true, defaultOutputClass: true } },
+      },
+    });
+    if (!partner?.defaultPlatform) {
+      throw new BadRequestException('Partner has no default generation platform');
+    }
+
     try {
       const track = await this.prisma.track.create({
         data: {
@@ -79,6 +90,8 @@ export class PartnersService {
           title: input.title,
           durationMs: input.durationMs,
           objectKey: input.objectKey,
+          generationPlatformId: partner.defaultPlatform.id,
+          outputClass: partner.defaultPlatform.defaultOutputClass,
           ...(creatorProfileId ? { creatorId: creatorProfileId } : {}),
           status: attributed ? TrackStatus.ATTRIBUTED : TrackStatus.UNCLAIMED,
         },

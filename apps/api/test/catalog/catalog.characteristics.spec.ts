@@ -42,4 +42,58 @@ describe('CatalogService characteristics', () => {
     });
     expect(rows[0].slug).toBe('suno');
   });
+
+  it('rejects publish when characteristics are missing', async () => {
+    const prisma = {
+      track: {
+        findUnique: vi.fn(async () => ({
+          id: 't1',
+          status: 'ATTRIBUTED',
+          outputClass: null,
+          generationPlatformId: null,
+          creator: { userId: 'u1' },
+        })),
+        update: vi.fn(),
+      },
+    };
+    const catalog = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(catalog.publishTrack('t1', { id: 'u1', roles: [] })).rejects.toThrow(
+      /characteristics/i,
+    );
+  });
+
+  it('updates characteristics for an attributed owner', async () => {
+    const prisma = {
+      track: {
+        findUnique: vi.fn(async () => ({
+          id: 't1',
+          status: 'ATTRIBUTED',
+          creator: { userId: 'u1' },
+        })),
+        update: vi.fn(async ({ data }) => ({
+          id: 't1',
+          outputClass: data.outputClass,
+          generationPlatform: { slug: 'suno', name: 'Suno' },
+        })),
+      },
+      generationPlatform: {
+        findFirst: vi.fn(async () => ({
+          id: 'plat-suno',
+          slug: 'suno',
+          name: 'Suno',
+          active: true,
+        })),
+      },
+    };
+    const catalog = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    const result = await catalog.updateTrackCharacteristics(
+      't1',
+      { id: 'u1' },
+      { outputClass: 'FULL_SONG', generationPlatform: 'suno' },
+    );
+
+    expect(result.generationPlatform.slug).toBe('suno');
+  });
 });

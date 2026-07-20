@@ -121,6 +121,8 @@ export class CatalogService {
       select: {
         id: true,
         status: true,
+        outputClass: true,
+        generationPlatformId: true,
         creator: {
           select: {
             userId: true,
@@ -144,6 +146,10 @@ export class CatalogService {
       throw new BadRequestException('Only attributed tracks can be published');
     }
 
+    if (!track.outputClass || !track.generationPlatformId) {
+      throw new BadRequestException('Track is missing generation characteristics');
+    }
+
     const published = await this.prisma.track.update({
       where: { id: track.id },
       data: {
@@ -163,6 +169,74 @@ export class CatalogService {
     });
 
     return published;
+  }
+
+  async updateTrackCharacteristics(
+    trackId: string,
+    user: PublishingUser,
+    input: { outputClass: OutputClass; generationPlatform: string },
+  ) {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        status: true,
+        creator: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    const isAdmin = user.roles?.includes(Role.ADMIN) ?? false;
+    const isOwner = track.creator?.userId === user.id;
+
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException(
+        'Only the creator owner or an admin can update this track characteristics',
+      );
+    }
+
+    if (track.status !== TrackStatus.ATTRIBUTED) {
+      throw new BadRequestException('Only attributed tracks can update characteristics');
+    }
+
+    const generationPlatform = await this.prisma.generationPlatform.findFirst({
+      where: {
+        slug: input.generationPlatform,
+        active: true,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!generationPlatform) {
+      throw new NotFoundException('Generation platform not found');
+    }
+
+    return this.prisma.track.update({
+      where: { id: track.id },
+      data: {
+        outputClass: input.outputClass,
+        generationPlatformId: generationPlatform.id,
+      },
+      select: {
+        id: true,
+        outputClass: true,
+        generationPlatform: {
+          select: {
+            slug: true,
+            name: true,
+          },
+        },
+      },
+    });
   }
 
   async listPublishedTracks(input: ListPublishedTracksInput = {}) {

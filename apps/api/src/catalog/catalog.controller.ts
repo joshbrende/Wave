@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   UnauthorizedException,
@@ -24,6 +26,11 @@ type CatalogTracksQuery = {
   category?: string;
   q?: string;
   limit?: string;
+  outputClass?: string;
+  generationPlatform?: string;
+};
+
+type UpdateTrackCharacteristicsDto = {
   outputClass?: string;
   generationPlatform?: string;
 };
@@ -63,6 +70,31 @@ export class CatalogController {
     return this.catalog.getPublishedTrack(trackId);
   }
 
+  @Patch('tracks/:id/characteristics')
+  @UseGuards(ClerkAuthGuard)
+  updateCharacteristics(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: UpdateTrackCharacteristicsDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    if (!body.generationPlatform) {
+      throw new BadRequestException('generationPlatform is required');
+    }
+
+    return this.catalog.updateTrackCharacteristics(
+      trackId,
+      { id: user.id, roles: user.roles },
+      {
+        outputClass: parseRequiredOutputClass(body.outputClass),
+        generationPlatform: body.generationPlatform,
+      },
+    );
+  }
+
   @Post('tracks/:id/publish')
   @UseGuards(ClerkAuthGuard)
   publishTrack(
@@ -99,4 +131,14 @@ function parseOptionalOutputClass(value?: string): OutputClass | undefined {
   }
 
   return value as OutputClass;
+}
+
+function parseRequiredOutputClass(value?: string): OutputClass {
+  const outputClass = parseOptionalOutputClass(value);
+
+  if (!outputClass) {
+    throw new BadRequestException('outputClass is required');
+  }
+
+  return outputClass;
 }

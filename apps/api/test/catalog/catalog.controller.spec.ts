@@ -49,6 +49,66 @@ describe('CatalogController public track discovery', () => {
     });
   });
 
+  it('passes track characteristic filters to the catalog service', async () => {
+    const catalog = {
+      listPublishedTracks: vi.fn().mockResolvedValue([]),
+    };
+    app = await createCatalogApp(catalog);
+
+    await request(app.getHttpServer())
+      .get('/v1/catalog/tracks?outputClass=FULL_SONG&generationPlatform=suno')
+      .expect(200);
+
+    expect(catalog.listPublishedTracks).toHaveBeenCalledWith({
+      category: undefined,
+      q: undefined,
+      limit: undefined,
+      outputClass: 'FULL_SONG',
+      generationPlatform: 'suno',
+    });
+  });
+
+  it('rejects an unsupported output class filter', async () => {
+    const catalog = {
+      listPublishedTracks: vi.fn(),
+    };
+    app = await createCatalogApp(catalog);
+
+    await request(app.getHttpServer())
+      .get('/v1/catalog/tracks?outputClass=ALBUM')
+      .expect(400);
+
+    expect(catalog.listPublishedTracks).not.toHaveBeenCalled();
+  });
+
+  it('serves active generation platforms', async () => {
+    const catalog = {
+      listGenerationPlatforms: vi.fn().mockResolvedValue([
+        {
+          slug: 'suno',
+          name: 'Suno',
+          defaultOutputClass: 'FULL_SONG',
+          sortOrder: 1,
+        },
+      ]),
+    };
+    app = await createCatalogApp(catalog);
+
+    await request(app.getHttpServer())
+      .get('/v1/catalog/platforms')
+      .expect(200)
+      .expect([
+        {
+          slug: 'suno',
+          name: 'Suno',
+          defaultOutputClass: 'FULL_SONG',
+          sortOrder: 1,
+        },
+      ]);
+
+    expect(catalog.listGenerationPlatforms).toHaveBeenCalledOnce();
+  });
+
   it('serves public catalog track detail by id', async () => {
     const catalog = {
       getPublishedTrack: vi.fn().mockResolvedValue({

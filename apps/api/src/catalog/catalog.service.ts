@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LedgerStatus, Role, TrackStatus } from '@prisma/client';
+import { LedgerStatus, OutputClass, Role, TrackStatus } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -17,6 +17,8 @@ type ListPublishedTracksInput = {
   category?: string;
   q?: string;
   limit?: number;
+  outputClass?: OutputClass;
+  generationPlatform?: string;
 };
 
 type CatalogTrackRecord = {
@@ -24,6 +26,12 @@ type CatalogTrackRecord = {
   title: string;
   status: TrackStatus;
   aiOrigin: boolean;
+  outputClass: OutputClass;
+  durationMs: number | null;
+  generationPlatform: {
+    slug: string;
+    name: string;
+  };
   partner: {
     id: string;
     name: string;
@@ -59,6 +67,14 @@ const CATALOG_TRACK_SELECT = {
   title: true,
   status: true,
   aiOrigin: true,
+  outputClass: true,
+  durationMs: true,
+  generationPlatform: {
+    select: {
+      slug: true,
+      name: true,
+    },
+  },
   partner: {
     select: {
       id: true,
@@ -164,6 +180,10 @@ export class CatalogService {
             },
           }
         : {}),
+      ...(input.outputClass ? { outputClass: input.outputClass } : {}),
+      ...(input.generationPlatform
+        ? { generationPlatform: { slug: input.generationPlatform } }
+        : {}),
     };
     const tracks = await this.prisma.track.findMany({
       where,
@@ -173,6 +193,19 @@ export class CatalogService {
     });
 
     return tracks.map(mapCatalogTrack);
+  }
+
+  listGenerationPlatforms() {
+    return this.prisma.generationPlatform.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      select: {
+        slug: true,
+        name: true,
+        defaultOutputClass: true,
+        sortOrder: true,
+      },
+    });
   }
 
   async getPublishedTrack(trackId: string) {
@@ -209,7 +242,14 @@ export class CatalogService {
         title: true,
         status: true,
         aiOrigin: true,
+        outputClass: true,
         createdAt: true,
+        generationPlatform: {
+          select: {
+            slug: true,
+            name: true,
+          },
+        },
         partner: {
           select: {
             id: true,
@@ -252,7 +292,9 @@ export class CatalogService {
       title: track.title,
       status: track.status,
       aiOrigin: track.aiOrigin,
+      outputClass: track.outputClass,
       createdAt: track.createdAt,
+      generationPlatform: track.generationPlatform,
       partner: track.partner,
       commission: mapCreatorCommissionSummary(latestCampaignByTrack.get(track.id) ?? null),
     }));
@@ -366,6 +408,12 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
     title: track.title,
     status: track.status,
     aiOrigin: track.aiOrigin,
+    outputClass: track.outputClass,
+    durationMs: track.durationMs,
+    generationPlatform: {
+      slug: track.generationPlatform.slug,
+      name: track.generationPlatform.name,
+    },
     partner: track.partner
       ? {
           id: track.partner.id,

@@ -406,6 +406,9 @@ describe('CatalogService public catalog reads', () => {
             title: 'Neon Pulse',
             status: 'PUBLISHED',
             aiOrigin: true,
+            outputClass: 'FULL_SONG',
+            durationMs: 180000,
+            generationPlatform: { slug: 'suno', name: 'Suno' },
             partner: { id: 'partner-1', name: 'Arcade FM', brandingName: 'Arcade' },
             creator: {
               id: 'creator-1',
@@ -433,6 +436,8 @@ describe('CatalogService public catalog reads', () => {
         title: 'Neon Pulse',
         status: 'PUBLISHED',
         aiOrigin: true,
+        outputClass: 'FULL_SONG',
+        generationPlatform: { slug: 'suno', name: 'Suno' },
       }),
     ]);
     expect(result[0]).toEqual(
@@ -483,6 +488,9 @@ describe('CatalogService public catalog reads', () => {
           title: 'Neon Pulse',
           status: 'COMMISSIONED',
           aiOrigin: true,
+          outputClass: 'FULL_SONG',
+          durationMs: 180000,
+          generationPlatform: { slug: 'suno', name: 'Suno' },
           partner: { id: 'partner-1', name: 'Arcade FM', brandingName: 'Arcade' },
           creator: {
             id: 'creator-1',
@@ -521,6 +529,9 @@ describe('CatalogService public catalog reads', () => {
           title: 'Neon Pulse',
           status: 'COMMISSION_ELIGIBLE',
           aiOrigin: true,
+          outputClass: 'FULL_SONG',
+          durationMs: 180000,
+          generationPlatform: { slug: 'suno', name: 'Suno' },
           partner: { id: 'partner-1', name: 'Arcade FM', brandingName: 'Arcade' },
           creator: {
             id: 'creator-1',

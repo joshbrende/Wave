@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Inject,
@@ -8,7 +9,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { OutputClass, Role } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
 import { CatalogService } from './catalog.service';
@@ -23,6 +24,8 @@ type CatalogTracksQuery = {
   category?: string;
   q?: string;
   limit?: string;
+  outputClass?: string;
+  generationPlatform?: string;
 };
 
 @Controller('catalog')
@@ -39,12 +42,19 @@ export class CatalogController {
     return this.categories.list();
   }
 
+  @Get('platforms')
+  listPlatforms() {
+    return this.catalog.listGenerationPlatforms();
+  }
+
   @Get('tracks')
   listTracks(@Query() query: CatalogTracksQuery) {
     return this.catalog.listPublishedTracks({
       category: query.category,
       q: query.q,
       limit: parseOptionalLimit(query.limit),
+      outputClass: parseOptionalOutputClass(query.outputClass),
+      generationPlatform: query.generationPlatform,
     });
   }
 
@@ -77,4 +87,16 @@ function parseOptionalLimit(value?: string) {
 
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function parseOptionalOutputClass(value?: string): OutputClass | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  if (!Object.values(OutputClass).includes(value as OutputClass)) {
+    throw new BadRequestException('Invalid outputClass');
+  }
+
+  return value as OutputClass;
 }

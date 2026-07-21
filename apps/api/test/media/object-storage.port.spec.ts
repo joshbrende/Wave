@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { raw } from 'express';
 import request from 'supertest';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryObjectStorageAdapter } from '../../src/media/adapters/in-memory-object-storage.adapter';
 import {
   DirectUploadController,
@@ -41,23 +41,31 @@ describe('InMemoryObjectStorageAdapter direct uploads', () => {
   });
 });
 
+async function createDirectUploadApp(
+  storage = new InMemoryObjectStorageAdapter(),
+): Promise<INestApplication> {
+  const moduleRef = await Test.createTestingModule({
+    controllers: [DirectUploadController],
+    providers: [{ provide: OBJECT_STORAGE, useValue: storage }],
+  }).compile();
+  const nestApp = moduleRef.createNestApplication({ rawBody: true });
+  nestApp.setGlobalPrefix('v1');
+  nestApp.use(raw({ type: '*/*', limit: MAX_DIRECT_UPLOAD_BYTES }));
+  await nestApp.init();
+  return nestApp;
+}
+
 describe('DirectUploadController', () => {
   let app: INestApplication | undefined;
 
   afterEach(async () => {
+    vi.useRealTimers();
     await app?.close();
   });
 
   it('stores a body through a signed PUT URL', async () => {
     const storage = new InMemoryObjectStorageAdapter();
-    const moduleRef = await Test.createTestingModule({
-      controllers: [DirectUploadController],
-      providers: [{ provide: OBJECT_STORAGE, useValue: storage }],
-    }).compile();
-    app = moduleRef.createNestApplication({ rawBody: true });
-    app.setGlobalPrefix('v1');
-    app.use(raw({ type: '*/*', limit: MAX_DIRECT_UPLOAD_BYTES }));
-    await app.init();
+    app = await createDirectUploadApp(storage);
 
     const signedUrl = await storage.getSignedPutUrl('creator/direct.mp3', 'audio/mpeg', 60);
     const path = new URL(signedUrl).pathname;
@@ -71,5 +79,59 @@ describe('DirectUploadController', () => {
     expect(response).toMatchObject({ status: 200, body: {} });
 
     await expect(storage.getObject('creator/direct.mp3')).resolves.toEqual(body);
+  });
+
+  it('rejects an unknown upload token with 404', async () => {
+    app = await createDirectUploadApp();
+
+    await request(app.getHttpServer())
+      .put('/v1/media/direct/00000000-0000-0000-0000-000000000000')
+      .set('Content-Type', 'audio/mpeg')
+      .send(Buffer.from('body'))
+      .expect(404);
+  });
+
+  it('rejects an expired upload token with 404', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-12T19:00:00.000Z'));
+
+    const storage = new InMemoryObjectStorageAdapter();
+    app = await createDirectUploadApp(storage);
+    const signedUrl = await storage.getSignedPutUrl('creator/expired.mp3', 'audio/mpeg', 60);
+    const path = new URL(signedUrl).pathname;
+
+    vi.setSystemTime(new Date('2026-07-12T19:01:01.000Z'));
+
+    await request(app.getHttpServer())
+      .put(path)
+      .set('Content-Type', 'audio/mpeg')
+      .send(Buffer.from('body'))
+      .expect(404);
+  });
+
+  it('rejects a Content-Type mismatch with 400', async () => {
+    const storage = new InMemoryObjectStorageAdapter();
+    app = await createDirectUploadApp(storage);
+    const signedUrl = await storage.getSignedPutUrl('creator/wrong-type.mp3', 'audio/mpeg', 60);
+    const path = new URL(signedUrl).pathname;
+
+    await request(app.getHttpServer())
+      .put(path)
+      .set('Content-Type', 'audio/wav')
+      .send(Buffer.from('body'))
+      .expect(400);
+  });
+
+  it('rejects a body larger than 52428800 bytes with 413', async () => {
+    const storage = new InMemoryObjectStorageAdapter();
+    app = await createDirectUploadApp(storage);
+    const signedUrl = await storage.getSignedPutUrl('creator/huge.mp3', 'audio/mpeg', 60);
+    const path = new URL(signedUrl).pathname;
+
+    await request(app.getHttpServer())
+      .put(path)
+      .set('Content-Type', 'audio/mpeg')
+      .send(Buffer.alloc(MAX_DIRECT_UPLOAD_BYTES + 1))
+      .expect(413);
   });
 });

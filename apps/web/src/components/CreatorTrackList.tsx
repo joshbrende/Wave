@@ -52,7 +52,7 @@ export function CreatorTrackList({
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground">
-          No attributed tracks yet. Open the claim inbox and verify partner-ingested releases.
+          No attributed tracks yet. Upload a track or open the claim inbox to verify partner-ingested releases.
         </CardContent>
       </Card>
     );

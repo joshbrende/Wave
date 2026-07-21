@@ -1,6 +1,6 @@
 import type { LegalSection } from '@/src/components/LegalDocument';
 
-export const LEGAL_LAST_UPDATED = 'July 20, 2026';
+export const LEGAL_LAST_UPDATED = 'July 21, 2026';
 
 export const TERMS_SECTIONS: LegalSection[] = [
   {
@@ -55,8 +55,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
             in commission voting where eligible.
           </li>
           <li>
-            <strong>Creator</strong> — claim partner-ingested AI tracks, publish attributed catalog,
-            and access studio analytics and payouts.
+            <strong>Creator</strong> — upload your own AI music or claim partner-ingested tracks,
+            publish attributed catalog, and access studio analytics and payouts.
           </li>
           <li>
             <strong>Subscriber</strong> — access paid features such as commission boosts where
@@ -76,23 +76,27 @@ export const TERMS_SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          Wave is built for AI-native music. Tracks may be ingested from partner studios and
-          attributed to creators through a claim process. Published tracks are labeled with AI-origin
-          disclosure where required.
+          Wave is built for AI-native music. Creators may upload audio they control, or claim tracks
+          ingested from partner studios. Published tracks are labeled with AI-origin disclosure where
+          required.
         </p>
         <p>
-          You represent that you have the rights necessary to claim, publish, or promote any content
-          associated with your creator profile. You may not upload or claim content you do not have
-          rights to, or that infringes third-party intellectual property.
+          You represent that you have the rights necessary to upload, claim, publish, or promote any
+          content associated with your creator profile. You may not upload or claim content you do
+          not have rights to, or that infringes third-party intellectual property.
         </p>
       </>
     ),
   },
   {
     id: 'claims',
-    title: '5. Claims & catalog',
+    title: '5. Upload, claims & catalog',
     body: (
       <>
+        <p>
+          Direct uploads enter your catalog as drafts until you complete provenance details and
+          publish. You must only upload audio you have the right to distribute on Wave.
+        </p>
         <p>
           Unclaimed partner tracks may appear in a creator claim inbox. Submitting a claim does not
           guarantee verification. Wave may attribute tracks to partner creators, verify your claim,
@@ -258,9 +262,9 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
           logged for campaign integrity and billing.
         </p>
         <p>
-          <strong>Creator & claims data.</strong> Claim submissions, attributed tracks, publish
-          actions, payout ledger entries, and studio analytics are processed as part of the creator
-          program.
+          <strong>Creator, upload & claims data.</strong> Audio uploads, claim submissions,
+          attributed tracks, publish actions, payout ledger entries, and studio analytics are
+          processed as part of the creator program.
         </p>
         <p>
           <strong>Technical data.</strong> Our servers and providers may log IP addresses, browser

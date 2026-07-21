@@ -77,9 +77,14 @@ export default async function LibraryPage() {
               Edit profile
             </Link>
             {isCreator(me.roles) ? (
-              <Link href="/creator/claims" className="text-primary underline-offset-4 hover:underline">
-                Claim inbox
-              </Link>
+              <>
+                <Link href="/creator/upload" className="text-primary underline-offset-4 hover:underline">
+                  Upload a track
+                </Link>
+                <Link href="/creator/claims" className="text-primary underline-offset-4 hover:underline">
+                  Claim inbox
+                </Link>
+              </>
             ) : (
               <Link href="/profile#creator" className="text-primary underline-offset-4 hover:underline">
                 Become a creator

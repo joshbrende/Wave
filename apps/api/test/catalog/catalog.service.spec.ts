@@ -269,6 +269,7 @@ describe('CatalogService creator reads', () => {
             aiOrigin: true,
             createdAt: new Date('2026-07-12T00:00:00.000Z'),
             partner: null,
+            categories: [],
           },
         ]),
       },
@@ -313,6 +314,7 @@ describe('CatalogService creator reads', () => {
             aiOrigin: true,
             createdAt: new Date('2026-07-12T00:00:00.000Z'),
             partner: null,
+            categories: [],
           },
           {
             id: 'track-2',
@@ -321,6 +323,7 @@ describe('CatalogService creator reads', () => {
             aiOrigin: true,
             createdAt: new Date('2026-07-11T00:00:00.000Z'),
             partner: null,
+            categories: [],
           },
         ]),
       },

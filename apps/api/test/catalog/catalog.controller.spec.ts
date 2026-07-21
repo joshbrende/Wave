@@ -5,6 +5,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CatalogController } from '../../src/catalog/catalog.controller';
 import { CatalogService } from '../../src/catalog/catalog.service';
+import { CatalogUploadService } from '../../src/catalog/catalog-upload.service';
 import { CategoryService } from '../../src/catalog/category.service';
 
 describe('CatalogController public track discovery', () => {
@@ -144,6 +145,10 @@ async function createCatalogApp(catalog: Partial<CatalogService>) {
     providers: [
       { provide: CatalogService, useValue: catalog },
       { provide: CategoryService, useValue: { list: vi.fn() } },
+      {
+        provide: CatalogUploadService,
+        useValue: { uploadIntent: vi.fn(), confirmUpload: vi.fn() },
+      },
     ],
   }).compile();
   const app = moduleRef.createNestApplication();

@@ -23,7 +23,7 @@ export const ROLE_META: Record<WaveRole, RoleMeta> = {
   },
   CREATOR: {
     label: 'Creator',
-    description: 'Claim AI tracks, publish catalog, view studio analytics',
+    description: 'Upload or claim AI tracks, publish catalog, view studio analytics',
     tone: 'primary',
   },
   SUBSCRIBER: {

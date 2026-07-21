@@ -116,7 +116,7 @@ export default async function CreatorDashboardPage() {
           <KpiCard
             label="Attributed tracks"
             value={stats.trackCount}
-            hint="Claimed and linked to your creator profile"
+            hint="Uploaded or claimed and linked to your creator profile"
           />
           <KpiCard
             label="Plays (7 days)"
@@ -138,7 +138,7 @@ export default async function CreatorDashboardPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {statuses.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Claim your first track to see status mix.</p>
+                <p className="text-sm text-muted-foreground">Upload or claim your first track to see status mix.</p>
               ) : (
                 statuses.map(([status, count]) => {
                   const pct = Math.round((count / Math.max(tracks.length, 1)) * 100);

@@ -11,7 +11,7 @@ export default function TermsPage() {
   return (
     <LegalDocument
       title="Terms of Service"
-      summary="Rules for using Wave as a listener, creator, or subscriber — including AI music, claims, commissions, and payouts."
+      summary="Rules for using Wave as a listener, creator, or subscriber — including AI music, uploads, claims, commissions, and payouts."
       lastUpdated={LEGAL_LAST_UPDATED}
       sections={TERMS_SECTIONS}
     />

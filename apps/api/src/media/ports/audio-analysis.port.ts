@@ -34,3 +34,20 @@ export function resolveAudioAnalyzer(): 'stub' | 'ffmpeg' {
 
   return 'stub';
 }
+
+export function assertAudioAnalyzerConfigured(): 'stub' | 'ffmpeg' {
+  const provider = resolveAudioAnalyzer();
+  if (provider === 'ffmpeg') {
+    throw new Error('AUDIO_ANALYZER=ffmpeg is not configured yet');
+  }
+
+  const nodeEnv = process.env.NODE_ENV?.trim().toLowerCase();
+  const allowStub = process.env.AUDIO_ANALYZER_ALLOW_STUB === '1';
+  if (nodeEnv === 'production' && !allowStub) {
+    throw new Error(
+      'AUDIO_ANALYZER resolves to stub in production. Set AUDIO_ANALYZER=ffmpeg when available, or set AUDIO_ANALYZER=stub with AUDIO_ANALYZER_ALLOW_STUB=1 for emergency use only.',
+    );
+  }
+
+  return provider;
+}

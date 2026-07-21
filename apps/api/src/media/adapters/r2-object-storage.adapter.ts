@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -56,6 +57,15 @@ export class R2ObjectStorageAdapter implements ObjectStoragePort {
     }
 
     return Buffer.from(await result.Body.transformToByteArray());
+  }
+
+  async deleteObject(key: string): Promise<void> {
+    await this.client.send(
+      new DeleteObjectCommand({
+        Bucket: this.bucketName,
+        Key: key,
+      }),
+    );
   }
 
   async objectExists(key: string): Promise<boolean> {

@@ -15,7 +15,7 @@ import {
 import { MediaService } from './media.service';
 import {
   AUDIO_ANALYZER,
-  resolveAudioAnalyzer,
+  assertAudioAnalyzerConfigured,
 } from './ports/audio-analysis.port';
 import { OBJECT_STORAGE, ObjectStoragePort } from './ports/object-storage.port';
 import { THREAT_SCAN } from './ports/threat-scan.port';
@@ -51,13 +51,8 @@ import { THREAT_SCAN } from './ports/threat-scan.port';
     {
       provide: AUDIO_ANALYZER,
       inject: [ConfigService, OBJECT_STORAGE],
-      useFactory: (config: ConfigService, storage: ObjectStoragePort) => {
-        const provider = resolveAudioAnalyzer();
-        if (provider === 'ffmpeg') {
-          throw new Error('AUDIO_ANALYZER=ffmpeg is not configured yet');
-        }
-
-        void config;
+      useFactory: (_config: ConfigService, storage: ObjectStoragePort) => {
+        assertAudioAnalyzerConfigured();
         return new StubAudioAnalysisAdapter(storage);
       },
     },

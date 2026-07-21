@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { CatalogUploadService } from '../../src/catalog/catalog-upload.service';
 
@@ -54,6 +54,7 @@ function createService(overrides?: {
     getSignedPutUrl: vi.fn().mockResolvedValue('http://upload.test/signed'),
     objectExists: vi.fn().mockResolvedValue(overrides?.exists ?? true),
     getObject: vi.fn().mockResolvedValue(Buffer.from('audio')),
+    deleteObject: vi.fn().mockResolvedValue(undefined),
   };
   const scanner = {
     scanBytes: vi.fn().mockResolvedValue(overrides?.scan ?? { clean: true }),
@@ -193,5 +194,17 @@ describe('CatalogUploadService.confirmUpload', () => {
         errorMessage: null,
       },
     });
+  });
+
+  it('deletes the uploaded object and returns 422 when the threat scan fails', async () => {
+    const { service, prisma, storage } = createService({
+      scan: { clean: false, detail: 'Malware detected' },
+    });
+
+    await expect(
+      service.confirmUpload('track-1', creator, { title: 'Neon Pulse' }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(storage.deleteObject).toHaveBeenCalledWith('creators/creator-1/track-1/audio');
+    expect(prisma.track.update).not.toHaveBeenCalled();
   });
 });

@@ -34,6 +34,15 @@ describe('InMemoryObjectStorageAdapter direct uploads', () => {
     await expect(storage.getObject('creator/demo.mp3')).resolves.toEqual(body);
   });
 
+  it('deletes a stored object', async () => {
+    const storage = new InMemoryObjectStorageAdapter() as DirectUploadStorage;
+    await storage.putObject('creator/demo.mp3', Buffer.from('audio bytes'), 'audio/mpeg');
+
+    await storage.deleteObject('creator/demo.mp3');
+
+    await expect(storage.objectExists('creator/demo.mp3')).resolves.toBe(false);
+  });
+
   it('reports a missing object as absent', async () => {
     const storage = new InMemoryObjectStorageAdapter() as DirectUploadStorage;
 

@@ -27,6 +27,10 @@ export class InMemoryObjectStorageAdapter implements ObjectStoragePort {
     return Buffer.from(object.body);
   }
 
+  async deleteObject(key: string): Promise<void> {
+    this.store.delete(key);
+  }
+
   async objectExists(key: string): Promise<boolean> {
     return this.store.has(key);
   }

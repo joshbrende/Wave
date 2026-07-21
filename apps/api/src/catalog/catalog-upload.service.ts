@@ -133,6 +133,11 @@ export class CatalogUploadService {
     const bytes = await this.objectStorage.getObject(track.objectKey);
     const scan = await this.threatScan.scanBytes(lastObjectKeySegment(track.objectKey), bytes);
     if (!scan.clean) {
+      try {
+        await this.objectStorage.deleteObject(track.objectKey);
+      } catch {
+        // Best-effort cleanup when a threat scan rejects the upload.
+      }
       throw new UnprocessableEntityException(scan.detail ?? 'Uploaded audio failed threat scan');
     }
 

@@ -174,9 +174,16 @@ export function CreatorTrackDetail({
           <CardTitle className="text-base">Actions</CardTitle>
           <CardDescription>Analysis is advisory; publishing requires a platform and at least one genre.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
+        <CardContent className="space-y-3">
+          {editable ? (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              By publishing, you confirm that you have the rights to distribute this AI-assisted work on Wave.
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
           {editable ? <Button onClick={() => void publish()} disabled={busy !== null} className="rounded-xl">{busy === 'publish' ? 'Publishing…' : 'Publish'}</Button> : null}
           {DISCOVERABLE_TRACK_STATUSES.has(track.status) ? <ShareTrackButton trackId={track.id} title={track.title} /> : null}
+          </div>
         </CardContent>
       </Card>
 

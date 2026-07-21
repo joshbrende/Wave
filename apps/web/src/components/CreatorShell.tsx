@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Music2,
   Sparkles,
+  Upload,
   UserRound,
   Wallet,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { cn } from '@/lib/utils';
 const NAV = [
   { href: '/creator', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { href: '/creator/tracks', label: 'My tracks', icon: Music2 },
+  { href: '/creator/upload', label: 'Upload', icon: Upload },
   { href: '/creator/claims', label: 'Claim inbox', icon: FileCheck2 },
   { href: '/creator/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/creator/payouts', label: 'Payouts', icon: Wallet },
@@ -111,9 +113,9 @@ export function CreatorShell({ children }: { children: ReactNode }) {
               </Link>
             </Button>
             <Button asChild size="sm" className="rounded-xl">
-              <Link href="/creator/claims">
-                <FileCheck2 className="size-4" />
-                Claim a track
+              <Link href="/creator/upload">
+                <Upload className="size-4" />
+                Upload a track
               </Link>
             </Button>
             <div className="md:hidden">

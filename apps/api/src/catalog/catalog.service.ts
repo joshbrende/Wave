@@ -438,6 +438,39 @@ export class CatalogService {
             slug: true,
           },
         },
+        categories: {
+          select: {
+            category: {
+              select: {
+                id: true,
+                slug: true,
+                name: true,
+              },
+            },
+          },
+        },
+        audioProfile: {
+          select: {
+            status: true,
+            format: true,
+            durationMs: true,
+            sampleRate: true,
+            channels: true,
+            bitrate: true,
+            integratedLoudnessLufs: true,
+            truePeakDbtp: true,
+            clippingRatio: true,
+            dynamicRangeDb: true,
+            bpmEstimated: true,
+            keyEstimated: true,
+            uniquenessStatus: true,
+            possibleMatchTrackId: true,
+            mixReadiness: true,
+            mixNotesJson: true,
+            errorMessage: true,
+            analyzedAt: true,
+          },
+        },
       },
     });
 
@@ -476,8 +509,19 @@ export class CatalogService {
       createdAt: track.createdAt,
       generationPlatform: track.generationPlatform,
       partner: track.partner,
+      categories: track.categories.map(({ category }) => category),
+      audioProfile: track.audioProfile,
       commission: mapCreatorCommissionSummary(latestCampaignByTrack.get(track.id) ?? null),
     }));
+  }
+
+  async getCreatorTrack(userId: string, trackId: string) {
+    const tracks = await this.listCreatorTracks(userId);
+    const track = tracks.find((candidate) => candidate.id === trackId);
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+    return track;
   }
 
   async getCreatorStats(userId: string) {

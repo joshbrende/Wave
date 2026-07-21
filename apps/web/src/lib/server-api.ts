@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server';
 import { ApiUnavailableError } from '@/src/lib/api-errors';
-import type { GenerationPlatformRef, TrackOutputClass } from '@/src/lib/api';
+import type { Category, GenerationPlatformRef, TrackOutputClass } from '@/src/lib/api';
 
 export type MeUser = {
   id: string;
@@ -258,6 +258,8 @@ export type CreatorTrack = {
   outputClass: TrackOutputClass;
   generationPlatform: GenerationPlatformRef;
   createdAt?: string;
+  categories: Pick<Category, 'id' | 'slug' | 'name'>[];
+  audioProfile: AudioProfile | null;
   partner?: {
     id?: string;
     name: string;
@@ -265,6 +267,36 @@ export type CreatorTrack = {
     slug?: string;
   } | null;
   commission?: CreatorCommissionSummary | null;
+};
+
+export type AudioProfile = {
+  status: string;
+  format: string | null;
+  durationMs: number | null;
+  sampleRate: number | null;
+  channels: number | null;
+  bitrate: number | null;
+  integratedLoudnessLufs: number | null;
+  truePeakDbtp: number | null;
+  clippingRatio: number | null;
+  dynamicRangeDb: number | null;
+  bpmEstimated: number | null;
+  keyEstimated: string | null;
+  uniquenessStatus: string;
+  possibleMatchTrackId: string | null;
+  mixReadiness: string;
+  mixNotesJson: unknown;
+  errorMessage: string | null;
+  analyzedAt: string | null;
+};
+
+export type UploadIntent = {
+  trackId: string;
+  uploadUrl: string;
+  objectKey: string;
+  expiresAt: string;
+  maxBytes: number;
+  accept: string[];
 };
 
 export type CreatorStats = {
@@ -280,6 +312,52 @@ export type CreatorPayouts = {
 export async function listCreatorTracks() {
   const api = await createServerApiClient();
   return api<CreatorTrack[]>('/v1/creator/tracks');
+}
+
+export async function getCreatorTrack(trackId: string) {
+  const api = await createServerApiClient();
+  return api<CreatorTrack>(`/v1/creator/tracks/${encodeURIComponent(trackId)}`);
+}
+
+export async function createUploadIntent(input: { contentType: string; byteSize?: number }) {
+  const api = await createServerApiClient();
+  return api<UploadIntent>('/v1/catalog/tracks/upload-intent', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function confirmUpload(trackId: string, title: string) {
+  const api = await createServerApiClient();
+  return api<CreatorTrack>(`/v1/catalog/tracks/${encodeURIComponent(trackId)}/confirm-upload`, {
+    method: 'POST',
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function setCategories(trackId: string, categorySlugs: string[]) {
+  const api = await createServerApiClient();
+  return api<{ id: string; categories: Array<Pick<Category, 'slug' | 'name'>> }>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/categories`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ categorySlugs }),
+    },
+  );
+}
+
+export async function updateTrackCharacteristics(
+  trackId: string,
+  input: { outputClass: TrackOutputClass; generationPlatform: string },
+) {
+  const api = await createServerApiClient();
+  return api<Pick<CreatorTrack, 'id' | 'outputClass' | 'generationPlatform'>>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/characteristics`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export async function getCreatorStats() {

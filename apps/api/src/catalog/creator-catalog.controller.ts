@@ -1,4 +1,4 @@
-import { Controller, Get, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
 import { CatalogService } from './catalog.service';
@@ -19,6 +19,18 @@ export class CreatorCatalogController {
     }
 
     return this.catalog.listCreatorTracks(user.id);
+  }
+
+  @Get('tracks/:id')
+  getTrack(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Param('id') trackId: string,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.catalog.getCreatorTrack(user.id, trackId);
   }
 
   @Get('stats')

@@ -24,8 +24,8 @@ export function WelcomeBanner({
         <CardTitle className="text-lg">Welcome to Wave</CardTitle>
         <CardDescription>
           {isCreator(roles)
-            ? 'Your creator studio is ready — claim partner tracks or publish your catalog.'
-            : 'Start by saving tracks, or set up your creator profile to claim AI releases.'}
+            ? 'Your creator studio is ready — upload or claim tracks, then publish your catalog.'
+            : 'Start by saving tracks, or set up your creator profile to upload or claim AI releases.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2 pt-0">

@@ -92,7 +92,7 @@ export function CreatorProfileForm({ me, onSaved, onActivated }: Props) {
             <div>
               <CardTitle className="text-lg">Creator profile active</CardTitle>
               <CardDescription>
-                You can claim partner tracks, publish releases, and view studio analytics.
+                You can upload or claim tracks, publish releases, and view studio analytics.
               </CardDescription>
             </div>
           </div>
@@ -107,6 +107,9 @@ export function CreatorProfileForm({ me, onSaved, onActivated }: Props) {
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href="/creator">Open creator studio</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/creator/upload">Upload a track</Link>
             </Button>
             <Button asChild variant="outline">
               <Link href="/creator/claims">Claim a track</Link>

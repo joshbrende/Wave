@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -76,11 +77,18 @@ export function CreatorTrackList({
                     {statusLabel(track.status)}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {trackCharacteristicLabels(track).slice(0, 2).map((label) => (
+                    {trackCharacteristicLabels(track)
+                      .filter((label) => label !== 'Draft')
+                      .slice(0, 2)
+                      .map((label) => (
                       <Badge key={label} variant="secondary">
                         {label}
                       </Badge>
-                    ))}
+                      ))}
+                    {track.generationPlatform.slug === 'wave-draft' ? <Badge variant="secondary">Not set</Badge> : null}
+                    {track.audioProfile ? (
+                      <Badge variant="outline">{track.audioProfile.mixReadiness.replace(/_/g, ' ')}</Badge>
+                    ) : null}
                     {track.commission?.badge === 'voting' ? (
                       <Badge>Commission voting</Badge>
                     ) : null}
@@ -101,6 +109,9 @@ export function CreatorTrackList({
                     {busyId === track.id ? 'Publishing…' : 'Publish'}
                   </Button>
                 ) : null}
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/creator/tracks/${encodeURIComponent(track.id)}`}>Manage</Link>
+                </Button>
               </CardContent>
             </Card>
           </li>

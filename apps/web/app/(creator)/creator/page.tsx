@@ -3,6 +3,7 @@ import { auth } from '@clerk/nextjs/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreatorClaimQueue } from '@/src/components/CreatorClaimQueue';
+import { CreatorStudioActions } from '@/src/components/CreatorStudioActions';
 import { CreatorTrackList } from '@/src/components/CreatorTrackList';
 import { EmptyState } from '@/src/components/PageChrome';
 import { RoleBadge } from '@/src/components/RoleBadge';
@@ -108,6 +109,8 @@ export default async function CreatorDashboardPage() {
             Confirm Nest is on <code>:3000</code> with matching Clerk keys.
           </EmptyState>
         ) : null}
+
+        <CreatorStudioActions />
 
         <div className="grid gap-4 md:grid-cols-3">
           <KpiCard

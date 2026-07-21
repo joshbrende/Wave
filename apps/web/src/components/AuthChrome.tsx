@@ -7,7 +7,7 @@ const FEATURES = [
   { icon: Disc3, title: 'Stream the catalog', body: 'Discover, save, and rate new music.' },
   { icon: TrendingUp, title: 'Live charts', body: 'Listener saves and ratings feed real chart rankings.' },
   { icon: Sparkles, title: 'Commission moments', body: 'Vote and boost campaigns to crown the next drop.' },
-  { icon: Mic2, title: 'Creator studio', body: 'Claim catalog tracks, publish releases, track payouts.' },
+  { icon: Mic2, title: 'Creator studio', body: 'Upload or claim tracks, publish releases, and track payouts.' },
 ];
 
 export function AuthChrome({

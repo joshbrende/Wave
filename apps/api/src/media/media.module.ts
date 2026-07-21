@@ -41,7 +41,7 @@ import { THREAT_SCAN } from './ports/threat-scan.port';
       },
     },
   ],
-  exports: [MediaService],
+  exports: [MediaService, OBJECT_STORAGE, THREAT_SCAN],
 })
 export class MediaModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

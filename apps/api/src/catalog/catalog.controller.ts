@@ -16,6 +16,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
 import { CatalogService } from './catalog.service';
 import { CategoryService } from './category.service';
+import { CatalogUploadService } from './catalog-upload.service';
 
 type CurrentUserPayload = {
   id?: string;
@@ -35,6 +36,15 @@ type UpdateTrackCharacteristicsDto = {
   generationPlatform?: string;
 };
 
+type UploadIntentDto = {
+  contentType?: string;
+  byteSize?: number;
+};
+
+type ConfirmUploadDto = {
+  title?: string;
+};
+
 @Controller('catalog')
 export class CatalogController {
   constructor(
@@ -42,6 +52,8 @@ export class CatalogController {
     private readonly catalog: CatalogService,
     @Inject(CategoryService)
     private readonly categories: CategoryService,
+    @Inject(CatalogUploadService)
+    private readonly uploads: CatalogUploadService,
   ) {}
 
   @Get('categories')
@@ -68,6 +80,48 @@ export class CatalogController {
   @Get('tracks/:id')
   getTrack(@Param('id') trackId: string) {
     return this.catalog.getPublishedTrack(trackId);
+  }
+
+  @Post('tracks/upload-intent')
+  @UseGuards(ClerkAuthGuard)
+  uploadIntent(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: UploadIntentDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    if (!body.contentType) {
+      throw new BadRequestException('contentType is required');
+    }
+
+    return this.uploads.uploadIntent(
+      { id: user.id, roles: user.roles },
+      { contentType: body.contentType, byteSize: body.byteSize },
+    );
+  }
+
+  @Post('tracks/:id/confirm-upload')
+  @UseGuards(ClerkAuthGuard)
+  confirmUpload(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: ConfirmUploadDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    if (!body.title) {
+      throw new BadRequestException('title is required');
+    }
+
+    return this.uploads.confirmUpload(
+      trackId,
+      { id: user.id, roles: user.roles },
+      { title: body.title },
+    );
   }
 
   @Patch('tracks/:id/characteristics')

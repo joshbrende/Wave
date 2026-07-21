@@ -26,6 +26,7 @@ const generationPlatforms: Array<{
   { slug: 'the-muse', name: 'The Muse', defaultOutputClass: OutputClass.OPEN_SOURCE, sortOrder: 30 },
   { slug: 'mcp-music-studio', name: 'MCP Music Studio', defaultOutputClass: OutputClass.OPEN_SOURCE, sortOrder: 31 },
   { slug: 'wave-seed', name: 'Wave Seed', defaultOutputClass: OutputClass.OPEN_SOURCE, sortOrder: 32 },
+  { slug: 'wave-draft', name: 'Draft', defaultOutputClass: OutputClass.OPEN_SOURCE, sortOrder: 999 },
 ];
 const categories = [
   { slug: 'synth-pop', name: 'Synth Pop', source: 'seed' },

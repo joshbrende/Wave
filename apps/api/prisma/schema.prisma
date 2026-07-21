@@ -34,6 +34,20 @@ enum OutputClass {
   OPEN_SOURCE
 }
 
+enum MixReadiness {
+  pending
+  ready
+  needs_attention
+  failed
+}
+
+enum UniquenessStatus {
+  pending
+  clear
+  possible_match
+  skipped
+}
+
 enum ClaimStatus {
   PENDING
   VERIFIED
@@ -62,6 +76,7 @@ model User {
   playEvents     PlayEvent[]
   votes          Vote[]
   boosts         Boost[]
+  shares         TrackShare[]
 }
 
 model Save {
@@ -174,6 +189,9 @@ model Track {
   releases             Release[]
   playEvents           PlayEvent[]
   chartEntries         ChartEntry[]
+  audioProfile         TrackAudioProfile?
+  analysisJobs         AudioAnalysisJob[]
+  shares               TrackShare[]
 
   @@index([status])
   @@index([outputClass])
@@ -355,4 +373,69 @@ model AuditLog {
   action    String
   metaJson  Json?
   createdAt DateTime @default(now())
+}
+
+model TrackAudioProfile {
+  id                     String           @id @default(cuid())
+  trackId                String           @unique
+  track                  Track            @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status                 String
+  analyzerId             String
+  format                 String?
+  durationMs             Int?
+  sampleRate             Int?
+  channels               Int?
+  bitrate                Int?
+  integratedLoudnessLufs Float?
+  truePeakDbtp           Float?
+  clippingRatio          Float?
+  dynamicRangeDb         Float?
+  silenceHeadMs          Int?
+  silenceTailMs          Int?
+  bpmEstimated           Float?
+  keyEstimated           String?
+  bpmOverride            Float?
+  keyOverride            String?
+  energyCurveJson        Json?
+  sectionsJson           Json?
+  contentHash            String?
+  fingerprint            String?
+  uniquenessStatus       UniquenessStatus @default(pending)
+  possibleMatchTrackId   String?
+  mixReadiness           MixReadiness     @default(pending)
+  mixNotesJson           Json?
+  errorMessage           String?
+  analyzedAt             DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  @@index([contentHash])
+  @@index([uniquenessStatus])
+}
+
+model AudioAnalysisJob {
+  id        String   @id @default(cuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status    String
+  attempts  Int      @default(0)
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([trackId])
+}
+
+model TrackShare {
+  id        String   @id @default(cuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  channel   String
+  createdAt DateTime @default(now())
+
+  @@index([trackId, createdAt])
+  @@index([userId, createdAt])
 }

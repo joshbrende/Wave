@@ -9,8 +9,12 @@ describe('CatalogService.publishTrack', () => {
         findUnique: vi.fn().mockResolvedValue({
           id: 'track-1',
           status: 'ATTRIBUTED',
+          title: 'Neon Pulse',
+          objectKey: 'uploads/track-1.mp3',
           outputClass: 'FULL_SONG',
           generationPlatformId: 'platform-1',
+          generationPlatform: { slug: 'suno' },
+          categories: [{ categoryId: 'cat-1' }],
           creator: { userId: 'user-1' },
         }),
         update: vi.fn().mockResolvedValue({
@@ -47,8 +51,12 @@ describe('CatalogService.publishTrack', () => {
         findUnique: vi.fn().mockResolvedValue({
           id: 'track-1',
           status: 'ATTRIBUTED',
+          title: 'Neon Pulse',
+          objectKey: 'uploads/track-1.mp3',
           outputClass: 'FULL_SONG',
           generationPlatformId: 'platform-1',
+          generationPlatform: { slug: 'suno' },
+          categories: [{ categoryId: 'cat-1' }],
           creator: { userId: 'creator-user' },
         }),
         update: vi.fn().mockResolvedValue({

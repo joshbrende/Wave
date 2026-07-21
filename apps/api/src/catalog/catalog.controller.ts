@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UnauthorizedException,
   UseGuards,
@@ -43,6 +44,10 @@ type UploadIntentDto = {
 
 type ConfirmUploadDto = {
   title?: string;
+};
+
+type SetTrackCategoriesDto = {
+  categorySlugs?: string[];
 };
 
 @Controller('catalog')
@@ -147,6 +152,24 @@ export class CatalogController {
         generationPlatform: body.generationPlatform,
       },
     );
+  }
+
+  @Put('tracks/:id/categories')
+  @UseGuards(ClerkAuthGuard)
+  setTrackCategories(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: SetTrackCategoriesDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    if (!Array.isArray(body.categorySlugs)) {
+      throw new BadRequestException('categorySlugs is required');
+    }
+
+    return this.catalog.setTrackCategories(trackId, { id: user.id, roles: user.roles }, body.categorySlugs);
   }
 
   @Post('tracks/:id/publish')

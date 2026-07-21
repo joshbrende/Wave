@@ -121,8 +121,20 @@ export class CatalogService {
       select: {
         id: true,
         status: true,
+        title: true,
+        objectKey: true,
         outputClass: true,
         generationPlatformId: true,
+        generationPlatform: {
+          select: {
+            slug: true,
+          },
+        },
+        categories: {
+          select: {
+            categoryId: true,
+          },
+        },
         creator: {
           select: {
             userId: true,
@@ -150,6 +162,23 @@ export class CatalogService {
       throw new BadRequestException('Track is missing generation characteristics');
     }
 
+    if (track.generationPlatform.slug === 'wave-draft') {
+      throw new BadRequestException('Select a generation platform before publishing');
+    }
+
+    const normalizedTitle = track.title.trim();
+    if (!normalizedTitle || normalizedTitle === 'Untitled') {
+      throw new BadRequestException('Track title is required before publishing');
+    }
+
+    if (!track.objectKey) {
+      throw new BadRequestException('Track audio is required before publishing');
+    }
+
+    if (track.categories.length === 0) {
+      throw new BadRequestException('At least one category is required before publishing');
+    }
+
     const published = await this.prisma.track.update({
       where: { id: track.id },
       data: {
@@ -169,6 +198,83 @@ export class CatalogService {
     });
 
     return published;
+  }
+
+  async setTrackCategories(
+    trackId: string,
+    user: PublishingUser,
+    categorySlugs: string[],
+  ) {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        status: true,
+        creator: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    const isAdmin = user.roles?.includes(Role.ADMIN) ?? false;
+    const isOwner = track.creator?.userId === user.id;
+
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException(
+        'Only the creator owner or an admin can update this track categories',
+      );
+    }
+
+    if (track.status !== TrackStatus.ATTRIBUTED) {
+      throw new BadRequestException('Only attributed tracks can update categories');
+    }
+
+    const uniqueSlugs = [...new Set(categorySlugs)];
+    const categories = uniqueSlugs.length
+      ? await this.prisma.category.findMany({
+          where: { slug: { in: uniqueSlugs } },
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+          },
+        })
+      : [];
+
+    if (categories.length !== uniqueSlugs.length) {
+      throw new NotFoundException('One or more categories not found');
+    }
+
+    const categoryBySlug = new Map(categories.map((category) => [category.slug, category]));
+    const orderedCategories = uniqueSlugs.map((slug) => categoryBySlug.get(slug)!);
+
+    await this.prisma.$transaction([
+      this.prisma.trackCategory.deleteMany({ where: { trackId: track.id } }),
+      ...(orderedCategories.length
+        ? [
+            this.prisma.trackCategory.createMany({
+              data: orderedCategories.map((category) => ({
+                trackId: track.id,
+                categoryId: category.id,
+              })),
+            }),
+          ]
+        : []),
+    ]);
+
+    return {
+      id: track.id,
+      categories: orderedCategories.map((category) => ({
+        slug: category.slug,
+        name: category.name,
+      })),
+    };
   }
 
   async updateTrackCharacteristics(
@@ -271,7 +377,7 @@ export class CatalogService {
 
   listGenerationPlatforms() {
     return this.prisma.generationPlatform.findMany({
-      where: { active: true },
+      where: { active: true, slug: { not: 'wave-draft' } },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: {
         slug: true,
@@ -505,6 +611,15 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
     categories: track.categories.map(({ category }) => category),
   };
 }
+
+type CreatorCommissionBadge = 'voting' | 'released' | 'commissioned_tba';
+
+type CreatorCommissionSummary = {
+  campaignId: string;
+  status: string;
+  badge: CreatorCommissionBadge;
+  winnerDisplayName?: string;
+};
 
 type CreatorCampaignRecord = {
   id: string;

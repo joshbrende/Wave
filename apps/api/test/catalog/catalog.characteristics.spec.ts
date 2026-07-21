@@ -31,7 +31,7 @@ describe('CatalogService characteristics', () => {
 
     const rows = await catalog.listGenerationPlatforms();
     expect(findMany).toHaveBeenCalledWith({
-      where: { active: true },
+      where: { active: true, slug: { not: 'wave-draft' } },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: {
         slug: true,

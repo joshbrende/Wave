@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ClaimStatus, Prisma, TrackStatus } from '@prisma/client';
+import { AudioAnalysisRunner } from '../media/audio-analysis.runner';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type ClaimOutcome = 'attribute_to_partner_creator' | 'verify_claim' | 'contested';
@@ -20,7 +21,10 @@ export function nextClaimOutcome(input: {
 
 @Injectable()
 export class ClaimsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audioAnalysisRunner: AudioAnalysisRunner,
+  ) {}
 
   async submitClaim(
     userId: string,
@@ -28,6 +32,7 @@ export class ClaimsService {
   ): Promise<SubmitClaimResult> {
     const track = await this.prisma.track.findUnique({
       where: { id: trackId },
+      select: { id: true, creatorId: true, objectKey: true },
     });
 
     if (!track) {
@@ -91,6 +96,10 @@ export class ClaimsService {
             creatorId: profile.id,
           },
         });
+
+        if (track.objectKey) {
+          await this.audioAnalysisRunner.enqueueForTrack(trackId);
+        }
 
         return {
           status: 'verified',

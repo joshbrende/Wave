@@ -1,15 +1,21 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { raw } from 'express';
 import { InMemoryObjectStorageAdapter } from './adapters/in-memory-object-storage.adapter';
 import { NoopThreatScanAdapter } from './adapters/noop-threat-scan.adapter';
 import { R2ObjectStorageAdapter } from './adapters/r2-object-storage.adapter';
 import { VirusTotalScanAdapter } from './adapters/virus-total-scan.adapter';
+import {
+  DirectUploadController,
+  MAX_DIRECT_UPLOAD_BYTES,
+} from './direct-upload.controller';
 import { MediaService } from './media.service';
 import { OBJECT_STORAGE } from './ports/object-storage.port';
 import { THREAT_SCAN } from './ports/threat-scan.port';
 
 @Module({
   imports: [ConfigModule],
+  controllers: [DirectUploadController],
   providers: [
     MediaService,
     {
@@ -37,4 +43,10 @@ import { THREAT_SCAN } from './ports/threat-scan.port';
   ],
   exports: [MediaService],
 })
-export class MediaModule {}
+export class MediaModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(raw({ type: '*/*', limit: MAX_DIRECT_UPLOAD_BYTES }))
+      .forRoutes(DirectUploadController);
+  }
+}

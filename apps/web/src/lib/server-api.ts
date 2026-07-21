@@ -225,6 +225,14 @@ export async function rateTrack(trackId: string, score: number) {
   });
 }
 
+export async function recordTrackShare(trackId: string, channel: 'copy' | 'system') {
+  const api = await createServerApiClient();
+  return api<{ id: string; trackId: string; channel: string }>('/v1/listener/shares', {
+    method: 'POST',
+    body: JSON.stringify({ trackId, channel }),
+  });
+}
+
 export async function fetchBoost(boostId: string) {
   const api = await createServerApiClient();
   return api<BoostRecord>(`/v1/commission/boosts/${encodeURIComponent(boostId)}`);

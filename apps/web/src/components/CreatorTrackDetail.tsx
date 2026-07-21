@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy, Share2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { AudioProfilePanel } from '@/src/components/AudioProfilePanel';
+import { ShareTrackButton } from '@/src/components/ShareTrackButton';
 import type { Category, GenerationPlatform, TrackOutputClass } from '@/src/lib/api';
 import type { CreatorTrack } from '@/src/lib/server-api';
 
@@ -17,6 +17,13 @@ const OUTPUT_CLASSES: Array<{ value: TrackOutputClass; label: string }> = [
   { value: 'DAW_ASSISTED', label: 'DAW-assisted' },
   { value: 'OPEN_SOURCE', label: 'Open source' },
 ];
+
+const DISCOVERABLE_TRACK_STATUSES = new Set([
+  'PUBLISHED',
+  'COMMISSION_ELIGIBLE',
+  'COMMISSIONED',
+  'COMMISSION_RELEASED',
+]);
 
 export function CreatorTrackDetail({
   track,
@@ -31,7 +38,7 @@ export function CreatorTrackDetail({
   const [outputClass, setOutputClass] = useState<TrackOutputClass>(track.outputClass);
   const [platform, setPlatform] = useState(track.generationPlatform.slug === 'wave-draft' ? '' : track.generationPlatform.slug);
   const [genreSlugs, setGenreSlugs] = useState(() => new Set(track.categories.map((category) => category.slug)));
-  const [busy, setBusy] = useState<'save' | 'publish' | 'share' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'publish' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const editable = track.status === 'ATTRIBUTED';
@@ -92,24 +99,6 @@ export function CreatorTrackDetail({
       router.refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not publish this track.');
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function share() {
-    setBusy('share');
-    const url = `${window.location.origin}/track/${track.id}?utm_source=share`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: track.title, url });
-        setMessage('Share sheet opened.');
-      } else {
-        await navigator.clipboard.writeText(url);
-        setMessage('Public listen link copied.');
-      }
-    } catch {
-      setError('Could not share this track.');
     } finally {
       setBusy(null);
     }
@@ -187,8 +176,7 @@ export function CreatorTrackDetail({
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {editable ? <Button onClick={() => void publish()} disabled={busy !== null} className="rounded-xl">{busy === 'publish' ? 'Publishing…' : 'Publish'}</Button> : null}
-          {!editable && track.status === 'PUBLISHED' ? <Button variant="outline" onClick={() => void share()} disabled={busy !== null} className="rounded-xl"><Share2 className="size-4" />{busy === 'share' ? 'Sharing…' : 'Share'}</Button> : null}
-          {!editable && track.status === 'PUBLISHED' ? <Button variant="ghost" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/track/${track.id}?utm_source=share`)} className="rounded-xl"><Copy className="size-4" />Copy link</Button> : null}
+          {DISCOVERABLE_TRACK_STATUSES.has(track.status) ? <ShareTrackButton trackId={track.id} title={track.title} /> : null}
         </CardContent>
       </Card>
 

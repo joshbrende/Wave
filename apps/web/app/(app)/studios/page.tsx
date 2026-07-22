@@ -13,7 +13,8 @@ export default async function StudiosPage() {
   const trackCounts = new Map<string, number>();
 
   for (const track of tracks) {
-    const slug = track.generationPlatform.slug;
+    const slug = track.generationPlatform?.slug;
+    if (!slug) continue;
     trackCounts.set(slug, (trackCounts.get(slug) ?? 0) + 1);
   }
 
@@ -55,7 +56,9 @@ export default async function StudiosPage() {
                     <p className="text-xs text-muted-foreground">{platform.slug}</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="secondary">{outputClassLabel(platform.defaultOutputClass)}</Badge>
+                    <Badge variant="secondary">
+                      {outputClassLabel(platform.defaultOutputClass) ?? platform.defaultOutputClass}
+                    </Badge>
                     <Badge variant="outline">{trackCounts.get(platform.slug) ?? 0} tracks</Badge>
                   </div>
                 </CardContent>

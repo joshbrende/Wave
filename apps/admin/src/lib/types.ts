@@ -4,6 +4,7 @@ export type ShortlistEntry = {
   sortOrder: number;
   preCommitted: boolean;
   declined: boolean;
+  invitedAt?: string | null;
 };
 
 export type AdminCampaign = {

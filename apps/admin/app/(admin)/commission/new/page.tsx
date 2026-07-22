@@ -24,7 +24,7 @@ export default function NewCommissionPage() {
         </label>
 
         {[0, 1, 2, 3, 4].map((index) => (
-          <label key={index} className={styles.field}>
+          <div key={index} className={styles.field}>
             <span className={styles.label}>
               Shortlist artist {index + 1}
               {index < 3 ? ' (required)' : ' (optional)'}
@@ -34,7 +34,11 @@ export default function NewCommissionPage() {
               name={`shortlist${index}`}
               required={index < 3}
             />
-          </label>
+            <label className={styles.checkRow}>
+              <input type="checkbox" name={`preCommitted${index}`} />
+              <span>Pre-committed (agreed if they win)</span>
+            </label>
+          </div>
         ))}
 
         <label className={styles.field}>
@@ -43,7 +47,8 @@ export default function NewCommissionPage() {
         </label>
 
         <p className={styles.hint}>
-          Published tracks are promoted to commission-eligible when a campaign opens.
+          Published tracks are promoted to commission-eligible when a campaign opens. Mark
+          top-tier artists as pre-committed when outreach already agreed.
         </p>
 
         <div className={styles.buttonRow}>

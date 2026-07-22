@@ -31,7 +31,7 @@ describe('CatalogService characteristics', () => {
 
     const rows = await catalog.listGenerationPlatforms();
     expect(findMany).toHaveBeenCalledWith({
-      where: { active: true, slug: { not: 'wave-draft' } },
+      where: { active: true, slug: { notIn: ['wave-draft', 'wave-seed'] } },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: {
         slug: true,
@@ -95,5 +95,29 @@ describe('CatalogService characteristics', () => {
     );
 
     expect(result.generationPlatform.slug).toBe('suno');
+  });
+
+  it('rejects characteristics update to internal platforms', async () => {
+    const prisma = {
+      track: {
+        findUnique: vi.fn(async () => ({
+          id: 't1',
+          status: 'ATTRIBUTED',
+          creator: { userId: 'u1' },
+        })),
+        update: vi.fn(),
+      },
+      generationPlatform: { findFirst: vi.fn() },
+    };
+    const catalog = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    await expect(
+      catalog.updateTrackCharacteristics(
+        't1',
+        { id: 'u1' },
+        { outputClass: 'FULL_SONG', generationPlatform: 'wave-seed' },
+      ),
+    ).rejects.toThrow(/internal/i);
+    expect(prisma.generationPlatform.findFirst).not.toHaveBeenCalled();
   });
 });

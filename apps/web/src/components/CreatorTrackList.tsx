@@ -5,7 +5,13 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { coverColor, trackCharacteristicLabels } from '@/src/lib/api';
+import {
+  coverColor,
+  ingestSourceLabel,
+  isDemoTrack,
+  isDraftPlatform,
+  trackCharacteristicLabels,
+} from '@/src/lib/api';
 import type { CreatorTrack } from '@/src/lib/server-api';
 
 function statusLabel(status: string) {
@@ -73,19 +79,21 @@ export function CreatorTrackList({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{track.title}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {track.partner?.brandingName ?? track.partner?.name ?? 'Wave catalog'} ·{' '}
-                    {statusLabel(track.status)}
+                    {ingestSourceLabel(track.partner)} · {statusLabel(track.status)}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {trackCharacteristicLabels(track)
-                      .filter((label) => label !== 'Draft')
                       .slice(0, 2)
                       .map((label) => (
                       <Badge key={label} variant="secondary">
                         {label}
                       </Badge>
                       ))}
-                    {track.generationPlatform.slug === 'wave-draft' ? <Badge variant="secondary">Not set</Badge> : null}
+                    {!track.generationPlatform ||
+                    isDraftPlatform(track.generationPlatform.slug) ||
+                    (track.generationPlatform.slug === 'wave-seed' && !isDemoTrack(track)) ? (
+                      <Badge variant="secondary">Made with · Not set</Badge>
+                    ) : null}
                     {track.audioProfile ? (
                       <Badge variant="outline">{track.audioProfile.mixReadiness.replace(/_/g, ' ')}</Badge>
                     ) : null}

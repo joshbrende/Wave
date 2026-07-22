@@ -1,10 +1,10 @@
 'use client';
 
 import { Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTheme } from '@/src/components/ThemeProvider';
 
 type Props = {
   variant?: 'default' | 'sidebar' | 'ghost';

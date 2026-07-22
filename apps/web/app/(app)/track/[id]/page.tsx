@@ -6,6 +6,7 @@ import { ShareTrackButton } from '@/src/components/ShareTrackButton';
 import {
   fetchTrack,
   formatDuration,
+  isListenerHiddenPlatform,
   outputClassLabel,
   trackArtist,
 } from '@/src/lib/api';
@@ -60,9 +61,23 @@ export default async function PublicTrackPage({ params }: TrackPageProps) {
             <p className="mt-2 text-muted-foreground">by {trackArtist(track)}</p>
           </div>
           <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-            <span>{outputClassLabel(track.outputClass)}</span>
-            <span aria-hidden>·</span>
-            <span>{track.generationPlatform.name}</span>
+            {track.generationPlatform?.name &&
+            !isListenerHiddenPlatform(track.generationPlatform.slug, track.partner) ? (
+              <span>
+                {track.generationPlatform.slug === 'wave-seed'
+                  ? track.generationPlatform.name
+                  : `Made with ${track.generationPlatform.name}`}
+              </span>
+            ) : null}
+            {outputClassLabel(track.outputClass) ? (
+              <>
+                {track.generationPlatform?.name &&
+                !isListenerHiddenPlatform(track.generationPlatform.slug, track.partner) ? (
+                  <span aria-hidden>·</span>
+                ) : null}
+                <span>{outputClassLabel(track.outputClass)}</span>
+              </>
+            ) : null}
             <span aria-hidden>·</span>
             <span>{formatDuration(track.durationMs)}</span>
           </div>

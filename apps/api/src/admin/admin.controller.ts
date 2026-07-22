@@ -7,6 +7,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { ChartsService } from '../charts/charts.service';
 import { FreezeStore } from '../charts/freeze-store.service';
 import { ClaimsService } from '../claims/claims.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -25,6 +26,7 @@ type CurrentUserPayload = {
 export class AdminController {
   constructor(
     private readonly freezeStore: FreezeStore,
+    private readonly charts: ChartsService,
     private readonly prisma: PrismaService,
     private readonly claims: ClaimsService,
     private readonly partners: PartnersService,
@@ -40,6 +42,28 @@ export class AdminController {
   @Roles(Role.ADMIN)
   listPartners() {
     return this.partners.listPartnersSummary();
+  }
+
+  @Post('charts/:slug/recompute')
+  @Roles(Role.ADMIN)
+  async recomputeChart(
+    @Param('slug') slug: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    const result = await this.charts.recompute(slug);
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'chart.recompute',
+        metaJson: { slug, result },
+      },
+    });
+
+    return { slug, ...result };
   }
 
   @Post('charts/:slug/freeze')

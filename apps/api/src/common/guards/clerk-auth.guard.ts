@@ -23,10 +23,31 @@ export class ClerkAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
     const token = this.getBearerToken(request);
-    const secretKey = this.config.get<string>('CLERK_SECRET_KEY');
+    const secretKey = this.config.get<string>('CLERK_SECRET_KEY')?.trim();
+    const devAuthToken = this.config.get<string>('DEV_AUTH_TOKEN')?.trim();
 
-    if (!token || !secretKey) {
-      throw new UnauthorizedException();
+    if (!token) {
+      throw new UnauthorizedException('Missing Bearer token. Sign in with Clerk.');
+    }
+
+    // Local escape hatch when Clerk keys are not set yet (never enable in production).
+    if (
+      devAuthToken &&
+      token === devAuthToken &&
+      this.config.get<string>('NODE_ENV') !== 'production'
+    ) {
+      request.user = await this.identity.upsertFromClerk({
+        clerkUserId: 'dev-local-user',
+        email: 'dev@wave.local',
+        displayName: 'Dev Listener',
+      });
+      return true;
+    }
+
+    if (!secretKey) {
+      throw new UnauthorizedException(
+        'CLERK_SECRET_KEY is not configured on the API. Add it to apps/api/.env (see README).',
+      );
     }
 
     const payload = await this.verifyClerkToken(token, secretKey);
@@ -34,7 +55,7 @@ export class ClerkAuthGuard implements CanActivate {
     const clerkUserId = typeof payload.sub === 'string' ? payload.sub : undefined;
 
     if (!clerkUserId) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Invalid Clerk token (missing subject).');
     }
 
     request.user = await this.identity.upsertFromClerk({
@@ -72,3 +93,4 @@ export class ClerkAuthGuard implements CanActivate {
     }
   }
 }
+

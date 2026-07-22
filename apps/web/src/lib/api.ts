@@ -3,7 +3,37 @@ export type Category = {
   slug: string;
   name: string;
   source: string;
+  groupSlug?: string;
+  groupName?: string;
+  groupSort?: number;
+  sortOrder?: number;
 };
+
+export type CategoryGroup = {
+  groupSlug: string;
+  groupName: string;
+  groupSort: number;
+  categories: Category[];
+};
+
+export function groupCategories(categories: Category[]): CategoryGroup[] {
+  const groups = new Map<string, CategoryGroup>();
+  for (const category of categories) {
+    const groupSlug = category.groupSlug ?? 'other';
+    const existing = groups.get(groupSlug);
+    if (existing) {
+      existing.categories.push(category);
+      continue;
+    }
+    groups.set(groupSlug, {
+      groupSlug,
+      groupName: category.groupName ?? 'Other',
+      groupSort: category.groupSort ?? 99,
+      categories: [category],
+    });
+  }
+  return [...groups.values()].sort((a, b) => a.groupSort - b.groupSort || a.groupName.localeCompare(b.groupName));
+}
 
 export type TrackOutputClass =
   | 'FULL_SONG'
@@ -26,9 +56,9 @@ export type CatalogTrack = {
   title: string;
   status: string;
   aiOrigin: boolean;
-  outputClass: TrackOutputClass;
+  outputClass?: TrackOutputClass | null;
   durationMs: number | null;
-  generationPlatform: GenerationPlatformRef;
+  generationPlatform?: GenerationPlatformRef | null;
   partner: { id: string; name: string; slug: string } | null;
   creator: { id: string; displayName: string | null; verified: boolean } | null;
   categories: Array<{ id: string; slug: string; name: string }>;
@@ -155,15 +185,37 @@ export function formatDuration(durationMs: number | null | undefined) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+/** Draft platform is never listener-facing. Wave Seed is OK only on the Demo partner catalog. */
+export const DRAFT_PLATFORM_SLUG = 'wave-draft';
+export const SEED_PLATFORM_SLUG = 'wave-seed';
+export const DEMO_PARTNER_SLUG = 'wavelength-demo';
+
 export function trackArtist(track: CatalogTrack) {
   return track.creator?.displayName ?? track.partner?.name ?? 'Unknown';
 }
 
-export function isDemoTrack(track: CatalogTrack) {
-  return track.partner?.slug === 'wavelength-demo';
+export function isDemoTrack(
+  track: Pick<CatalogTrack, 'partner'> | { partner?: { slug?: string | null } | null },
+) {
+  return track.partner?.slug === DEMO_PARTNER_SLUG;
 }
 
-export function outputClassLabel(value: TrackOutputClass): string {
+export function isDraftPlatform(slug?: string | null) {
+  return slug === DRAFT_PLATFORM_SLUG;
+}
+
+/** Hide platform name from listeners unless it's a real tool, or Wave Seed on Demo catalog. */
+export function isListenerHiddenPlatform(
+  slug: string | null | undefined,
+  partner?: { slug?: string | null } | null,
+) {
+  if (!slug || slug === DRAFT_PLATFORM_SLUG) return true;
+  if (slug === SEED_PLATFORM_SLUG) return partner?.slug !== DEMO_PARTNER_SLUG;
+  return false;
+}
+
+export function outputClassLabel(value: TrackOutputClass | null | undefined): string | null {
+  if (!value) return null;
   switch (value) {
     case 'FULL_SONG':
       return 'Full song';
@@ -173,13 +225,69 @@ export function outputClassLabel(value: TrackOutputClass): string {
       return 'DAW-assisted';
     case 'OPEN_SOURCE':
       return 'Open source';
+    default:
+      return null;
   }
 }
 
+/**
+ * Listener-facing chips.
+ * - Demo partner + Wave Seed: show as-is (sample catalog is fine).
+ * - Active accounts: only real Made-with platforms + output class.
+ */
 export function trackCharacteristicLabels(
-  track: Pick<CatalogTrack, 'outputClass' | 'generationPlatform'>,
+  track: Pick<CatalogTrack, 'outputClass' | 'generationPlatform' | 'partner'>,
 ): string[] {
-  return [track.generationPlatform.name, outputClassLabel(track.outputClass)];
+  const labels: string[] = [];
+  const platform = track.generationPlatform;
+  if (platform?.name && !isListenerHiddenPlatform(platform.slug, track.partner)) {
+    if (platform.slug === SEED_PLATFORM_SLUG) {
+      labels.push(platform.name);
+    } else {
+      labels.push(`Made with ${platform.name}`);
+    }
+  }
+  const classLabel = outputClassLabel(track.outputClass);
+  if (classLabel) labels.push(classLabel);
+  return labels;
+}
+
+/**
+ * Partner credit:
+ * - Demo partner → `via Demo` (sample catalog OK)
+ * - Active partner → `via {name}`
+ * - No partner → null
+ */
+export function partnerCreditLabel(
+  partner: Pick<NonNullable<CatalogTrack['partner']>, 'slug' | 'name'> | null | undefined,
+): string | null {
+  if (!partner) return null;
+  if (partner.slug === DEMO_PARTNER_SLUG) return 'via Demo';
+  return `via ${partner.name}`;
+}
+
+/** Creator-facing ingest source. */
+export function ingestSourceLabel(
+  partner: { slug?: string; name?: string | null; brandingName?: string | null } | null | undefined,
+): string {
+  if (!partner) return 'Direct upload';
+  if (partner.slug === DEMO_PARTNER_SLUG) {
+    return partner.brandingName ?? partner.name ?? 'Demo';
+  }
+  return partner.brandingName ?? partner.name ?? 'Partner ingest';
+}
+
+/** Commission / detail hint: creator · platform/class · via partner. */
+export function trackProvenanceHint(
+  track: Pick<CatalogTrack, 'creator' | 'partner' | 'outputClass' | 'generationPlatform'>,
+): string {
+  return [
+    track.creator?.displayName ?? null,
+    ...trackCharacteristicLabels(track),
+    partnerCreditLabel(track.partner),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function trackAiBadges(track: Pick<CatalogTrack, 'status'>): TrackAiBadge[] {

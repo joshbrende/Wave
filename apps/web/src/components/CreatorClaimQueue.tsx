@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ingestSourceLabel } from '@/src/lib/api';
 import type { ClaimInboxTrack } from '@/src/lib/server-api';
 
 export function CreatorClaimQueue({ initialInbox }: { initialInbox: ClaimInboxTrack[] }) {
@@ -43,7 +44,7 @@ export function CreatorClaimQueue({ initialInbox }: { initialInbox: ClaimInboxTr
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{track.title}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {track.partner?.brandingName ?? track.partner?.name ?? 'Partner'}
+                  {ingestSourceLabel(track.partner)}
                 </p>
               </div>
               <Button

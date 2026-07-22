@@ -101,6 +101,7 @@ export default async function CreatorDashboardPage() {
   const statuses = statusBreakdown(tracks);
   const partners = partnerBreakdown(tracks);
   const commissionTracks = tracks.filter((track) => track.commission);
+  const openClaims = inbox.length;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
@@ -115,21 +116,26 @@ export default async function CreatorDashboardPage() {
 
         <CreatorStudioActions />
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <KpiCard
             label="Catalog tracks"
             value={stats.trackCount}
             hint="Attributed, draft, and published releases linked to your creator profile"
           />
           <KpiCard
+            label="Claims open"
+            value={openClaims}
+            hint="Partner-ingested tracks awaiting ownership verification"
+          />
+          <KpiCard
+            label="Commission-linked"
+            value={commissionTracks.length}
+            hint="Catalog tracks currently linked to a commission campaign"
+          />
+          <KpiCard
             label="Plays (7 days)"
             value={stats.plays7d.toLocaleString()}
             hint="Counted listener sessions on your catalog"
-          />
-          <KpiCard
-            label="Published"
-            value={stats.publishedCount}
-            hint="Live on Wave with platform and output class"
           />
         </div>
 

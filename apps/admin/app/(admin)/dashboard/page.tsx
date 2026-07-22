@@ -23,10 +23,6 @@ export default async function DashboardPage() {
   const awaitingRelease = campaigns.filter(
     (campaign) => campaign.status === 'artist_confirmed',
   );
-  const activeCampaigns = campaigns.filter((campaign) =>
-    ['voting_open', 'artist_confirmed', 'in_production'].includes(campaign.status),
-  );
-
   return (
     <section>
       <div className={styles.pageHeader}>
@@ -75,8 +71,8 @@ export default async function DashboardPage() {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2 className={styles.panelTitle}>Active campaigns</h2>
-                <p className={styles.hint}>Voting, confirmed, and in-production releases.</p>
+                <h2 className={styles.panelTitle}>Campaigns</h2>
+                <p className={styles.hint}>Showing up to eight commission campaigns.</p>
               </div>
               <Link href="/commission/new" className={styles.button}>
                 New campaign
@@ -87,32 +83,32 @@ export default async function DashboardPage() {
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>Campaign</th>
-                    <th>Track</th>
                     <th>Status</th>
-                    <th>Closes</th>
+                    <th>Track ID</th>
+                    <th>Shortlist size</th>
+                    <th>Updated</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {activeCampaigns.length === 0 ? (
+                  {campaigns.length === 0 ? (
                     <tr>
                       <td colSpan={4} className={styles.empty}>
-                        No active campaigns. Open one when a track is ready for curation.
+                        No campaigns yet. Open one when a track is ready for curation.
                       </td>
                     </tr>
                   ) : (
-                    activeCampaigns.map((campaign) => (
+                    campaigns.slice(0, 8).map((campaign) => (
                       <tr key={campaign.id}>
-                        <td>
-                          <Link href={`/commission/${campaign.id}`} className={styles.rowLink}>
-                            {campaign.id.slice(0, 8)}…
-                          </Link>
-                        </td>
-                        <td>{campaign.trackId}</td>
                         <td>
                           <StatusPill status={campaign.status} />
                         </td>
-                        <td>{formatDate(campaign.votingClosesAt)}</td>
+                        <td>
+                          <Link href={`/commission/${campaign.id}`} className={styles.rowLink}>
+                            {campaign.trackId}
+                          </Link>
+                        </td>
+                        <td>{campaign.shortlist.length}</td>
+                        <td>{formatDate(campaign.updatedAt)}</td>
                       </tr>
                     ))
                   )}

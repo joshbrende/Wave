@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3001` (or the port Next assigns). Unauthenticated users are redirected to `/sign-in`.
+Open `http://localhost:3002`. Unauthenticated users are redirected to `/sign-in`.
 
 ## Build
 
@@ -64,3 +64,13 @@ npm run start
 - `npm run build` — production build
 - `npm run start` — run production server
 - `npm run lint` — ESLint
+
+## Smoke checklist (Phase 4)
+
+1. API running on `:3000`; user has `ADMIN` role (`GET /v1/me`).
+2. Open `/dashboard` — no forbidden gate.
+3. `/commission/new` — create campaign on a commission-eligible track.
+4. `/commission/[id]` — close vote; confirm winner visible to admin only.
+5. `/charts` — recompute or freeze.
+6. `/claims` — contested list loads (may be empty).
+7. `/partners` — partner row counts load.

@@ -335,13 +335,100 @@ export class CommissioningService {
     return this.toAdminDto(updated);
   }
 
+  async markShortlistInvited(campaignId: string, shortlistEntryId: string) {
+    const campaign = await this.requireCampaign(campaignId);
+    const entry = campaign.shortlist.find((item) => item.id === shortlistEntryId);
+    if (!entry) {
+      throw new NotFoundException('Shortlist entry not found');
+    }
+
+    await this.prisma.artistShortlistEntry.update({
+      where: { id: shortlistEntryId },
+      data: { invitedAt: new Date() },
+    });
+
+    return this.getAdminCampaign(campaignId);
+  }
+
+  async setShortlistPreCommitted(
+    campaignId: string,
+    shortlistEntryId: string,
+    preCommitted: boolean,
+  ) {
+    const campaign = await this.requireCampaign(campaignId);
+    const entry = campaign.shortlist.find((item) => item.id === shortlistEntryId);
+    if (!entry) {
+      throw new NotFoundException('Shortlist entry not found');
+    }
+
+    await this.prisma.artistShortlistEntry.update({
+      where: { id: shortlistEntryId },
+      data: { preCommitted },
+    });
+
+    return this.getAdminCampaign(campaignId);
+  }
+
+  async startProduction(campaignId: string) {
+    const campaign = await this.requireCampaign(campaignId);
+
+    if (campaign.status !== 'artist_confirmed' || !campaign.winnerShortlistId) {
+      throw new BadRequestException('Campaign must have a confirmed winner');
+    }
+
+    const updated = await this.prisma.commissionCampaign.update({
+      where: { id: campaignId },
+      data: { status: 'in_production' },
+      include: CAMPAIGN_INCLUDE,
+    });
+
+    await this.prisma.track.update({
+      where: { id: campaign.trackId },
+      data: { status: TrackStatus.COMMISSIONED },
+    });
+
+    return this.toAdminDto(updated);
+  }
+
+  async voidCampaign(campaignId: string) {
+    const campaign = await this.requireCampaign(campaignId);
+
+    if (campaign.status === 'released' || campaign.status === 'voided') {
+      throw new BadRequestException('Campaign cannot be voided from this status');
+    }
+
+    await this.prisma.boost.updateMany({
+      where: {
+        campaignId,
+        status: 'recorded',
+      },
+      data: {
+        status: 'refunded',
+      },
+    });
+
+    const voided = await this.prisma.commissionCampaign.update({
+      where: { id: campaignId },
+      data: {
+        status: 'voided',
+        winnerShortlistId: null,
+      },
+      include: CAMPAIGN_INCLUDE,
+    });
+
+    return this.toAdminDto(voided);
+  }
+
   async releaseCampaign(
     campaignId: string,
     input: { releaseTitle: string; objectKey?: string },
   ) {
     const campaign = await this.requireCampaign(campaignId);
 
-    if (campaign.status !== 'artist_confirmed' || !campaign.winnerShortlistId) {
+    if (
+      !['artist_confirmed', 'in_production'].includes(campaign.status) ||
+      !campaign.winnerShortlistId
+    ) {
       throw new BadRequestException('Campaign is not ready for release');
     }
 

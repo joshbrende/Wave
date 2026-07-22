@@ -14,11 +14,11 @@ AI music streaming platform. Product brand in the browser is **Wave**; packages/
 
 | Phase | Surface | Status |
 |-------|---------|--------|
-| 0 | `apps/api` | In progress — completion plan `docs/superpowers/plans/2026-07-21-phase-0-4-completion.md` |
-| 1 | `apps/creator` | In progress — same plan |
-| 2 | `apps/listener` | In progress — same plan |
-| 3 | Commissioning | In progress — same plan |
-| 4 | `apps/admin` | In progress — same plan |
+| 0 | `apps/api` | Complete — see smoke in app READMEs |
+| 1 | `apps/creator` | Complete — see smoke in app READMEs |
+| 2 | `apps/listener` | Complete — see smoke in app READMEs |
+| 3 | Commissioning | Complete — see smoke in app READMEs |
+| 4 | `apps/admin` | Complete — see smoke in app READMEs |
 
 Deferred product work (Connect payouts UI, DMCA, HLS vendor, ads, search, …) lives in
 [`docs/superpowers/specs/2026-07-21-deferred-scope-phase5-closure.md`](docs/superpowers/specs/2026-07-21-deferred-scope-phase5-closure.md) as **Phase 5+**. Do not expand Phases 0–4 with those items.

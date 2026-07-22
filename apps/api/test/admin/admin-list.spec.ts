@@ -14,6 +14,7 @@ describe('AdminController admin list endpoints', () => {
     ];
     const controller = new AdminController(
       { freeze: vi.fn() } as never,
+      {} as never,
       { auditLog: { create: vi.fn() } } as never,
       { listContestedTracks: vi.fn().mockResolvedValue(contested) } as never,
       { listPartnersSummary: vi.fn() } as never,
@@ -33,6 +34,7 @@ describe('AdminController admin list endpoints', () => {
     ];
     const controller = new AdminController(
       { freeze: vi.fn() } as never,
+      {} as never,
       { auditLog: { create: vi.fn() } } as never,
       { listContestedTracks: vi.fn() } as never,
       { listPartnersSummary: vi.fn().mockResolvedValue(partners) } as never,

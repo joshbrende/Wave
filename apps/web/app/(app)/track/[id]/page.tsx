@@ -1,0 +1,82 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { TrackCover } from '@/src/components/TrackCover';
+import { PublicTrackPlayer } from '@/src/components/PublicTrackPlayer';
+import { ShareTrackButton } from '@/src/components/ShareTrackButton';
+import {
+  fetchTrack,
+  formatDuration,
+  outputClassLabel,
+  trackArtist,
+} from '@/src/lib/api';
+
+type TrackPageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: TrackPageProps): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const track = await fetchTrack(id);
+    const title = `${track.title} | Wave`;
+    const description = `Listen to ${track.title} by ${trackArtist(track)} on Wave.`;
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        type: 'music.song',
+        images: [{ url: `https://picsum.photos/seed/${encodeURIComponent(track.id)}/1200/630` }],
+      },
+      twitter: { card: 'summary_large_image', title, description },
+    };
+  } catch {
+    return { title: 'Track not found | Wave' };
+  }
+}
+
+export default async function PublicTrackPage({ params }: TrackPageProps) {
+  const { id } = await params;
+  let track;
+  try {
+    track = await fetchTrack(id);
+  } catch {
+    notFound();
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl py-8">
+      <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="relative aspect-16/8 bg-muted">
+          <TrackCover trackId={track.id} title={track.title} size="xl" fill />
+        </div>
+        <div className="space-y-5 p-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Now playing</p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{track.title}</h1>
+            <p className="mt-2 text-muted-foreground">by {trackArtist(track)}</p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+            <span>{outputClassLabel(track.outputClass)}</span>
+            <span aria-hidden>·</span>
+            <span>{track.generationPlatform.name}</span>
+            <span aria-hidden>·</span>
+            <span>{formatDuration(track.durationMs)}</span>
+          </div>
+          {track.categories.length ? (
+            <p className="text-sm text-muted-foreground">
+              {track.categories.map((category) => category.name).join(' · ')}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <PublicTrackPlayer track={track} />
+            <ShareTrackButton trackId={track.id} title={track.title} />
+          </div>
+        </div>
+      </article>
+    </main>
+  );
+}

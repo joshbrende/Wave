@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LedgerStatus, Role, TrackStatus } from '@prisma/client';
+import { LedgerStatus, OutputClass, Role, TrackStatus } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -17,6 +17,8 @@ type ListPublishedTracksInput = {
   category?: string;
   q?: string;
   limit?: number;
+  outputClass?: OutputClass;
+  generationPlatform?: string;
 };
 
 type CatalogTrackRecord = {
@@ -24,6 +26,12 @@ type CatalogTrackRecord = {
   title: string;
   status: TrackStatus;
   aiOrigin: boolean;
+  outputClass: OutputClass;
+  durationMs: number | null;
+  generationPlatform: {
+    slug: string;
+    name: string;
+  };
   partner: {
     id: string;
     name: string;
@@ -59,6 +67,14 @@ const CATALOG_TRACK_SELECT = {
   title: true,
   status: true,
   aiOrigin: true,
+  outputClass: true,
+  durationMs: true,
+  generationPlatform: {
+    select: {
+      slug: true,
+      name: true,
+    },
+  },
   partner: {
     select: {
       id: true,
@@ -105,6 +121,20 @@ export class CatalogService {
       select: {
         id: true,
         status: true,
+        title: true,
+        objectKey: true,
+        outputClass: true,
+        generationPlatformId: true,
+        generationPlatform: {
+          select: {
+            slug: true,
+          },
+        },
+        categories: {
+          select: {
+            categoryId: true,
+          },
+        },
         creator: {
           select: {
             userId: true,
@@ -128,6 +158,27 @@ export class CatalogService {
       throw new BadRequestException('Only attributed tracks can be published');
     }
 
+    if (!track.outputClass || !track.generationPlatformId) {
+      throw new BadRequestException('Track is missing generation characteristics');
+    }
+
+    if (track.generationPlatform.slug === 'wave-draft') {
+      throw new BadRequestException('Select a generation platform before publishing');
+    }
+
+    const normalizedTitle = track.title.trim();
+    if (!normalizedTitle || normalizedTitle === 'Untitled') {
+      throw new BadRequestException('Track title is required before publishing');
+    }
+
+    if (!track.objectKey) {
+      throw new BadRequestException('Track audio is required before publishing');
+    }
+
+    if (track.categories.length === 0) {
+      throw new BadRequestException('At least one category is required before publishing');
+    }
+
     const published = await this.prisma.track.update({
       where: { id: track.id },
       data: {
@@ -149,6 +200,151 @@ export class CatalogService {
     return published;
   }
 
+  async setTrackCategories(
+    trackId: string,
+    user: PublishingUser,
+    categorySlugs: string[],
+  ) {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        status: true,
+        creator: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    const isAdmin = user.roles?.includes(Role.ADMIN) ?? false;
+    const isOwner = track.creator?.userId === user.id;
+
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException(
+        'Only the creator owner or an admin can update this track categories',
+      );
+    }
+
+    if (track.status !== TrackStatus.ATTRIBUTED) {
+      throw new BadRequestException('Only attributed tracks can update categories');
+    }
+
+    const uniqueSlugs = [...new Set(categorySlugs)];
+    const categories = uniqueSlugs.length
+      ? await this.prisma.category.findMany({
+          where: { slug: { in: uniqueSlugs } },
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+          },
+        })
+      : [];
+
+    if (categories.length !== uniqueSlugs.length) {
+      throw new NotFoundException('One or more categories not found');
+    }
+
+    const categoryBySlug = new Map(categories.map((category) => [category.slug, category]));
+    const orderedCategories = uniqueSlugs.map((slug) => categoryBySlug.get(slug)!);
+
+    await this.prisma.$transaction([
+      this.prisma.trackCategory.deleteMany({ where: { trackId: track.id } }),
+      ...(orderedCategories.length
+        ? [
+            this.prisma.trackCategory.createMany({
+              data: orderedCategories.map((category) => ({
+                trackId: track.id,
+                categoryId: category.id,
+              })),
+            }),
+          ]
+        : []),
+    ]);
+
+    return {
+      id: track.id,
+      categories: orderedCategories.map((category) => ({
+        slug: category.slug,
+        name: category.name,
+      })),
+    };
+  }
+
+  async updateTrackCharacteristics(
+    trackId: string,
+    user: PublishingUser,
+    input: { outputClass: OutputClass; generationPlatform: string },
+  ) {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        status: true,
+        creator: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    const isAdmin = user.roles?.includes(Role.ADMIN) ?? false;
+    const isOwner = track.creator?.userId === user.id;
+
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException(
+        'Only the creator owner or an admin can update this track characteristics',
+      );
+    }
+
+    if (track.status !== TrackStatus.ATTRIBUTED) {
+      throw new BadRequestException('Only attributed tracks can update characteristics');
+    }
+
+    const generationPlatform = await this.prisma.generationPlatform.findFirst({
+      where: {
+        slug: input.generationPlatform,
+        active: true,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!generationPlatform) {
+      throw new NotFoundException('Generation platform not found');
+    }
+
+    return this.prisma.track.update({
+      where: { id: track.id },
+      data: {
+        outputClass: input.outputClass,
+        generationPlatformId: generationPlatform.id,
+      },
+      select: {
+        id: true,
+        outputClass: true,
+        generationPlatform: {
+          select: {
+            slug: true,
+            name: true,
+          },
+        },
+      },
+    });
+  }
+
   async listPublishedTracks(input: ListPublishedTracksInput = {}) {
     const where = {
       status: { in: DISCOVERABLE_TRACK_STATUSES },
@@ -164,6 +360,10 @@ export class CatalogService {
             },
           }
         : {}),
+      ...(input.outputClass ? { outputClass: input.outputClass } : {}),
+      ...(input.generationPlatform
+        ? { generationPlatform: { slug: input.generationPlatform } }
+        : {}),
     };
     const tracks = await this.prisma.track.findMany({
       where,
@@ -173,6 +373,19 @@ export class CatalogService {
     });
 
     return tracks.map(mapCatalogTrack);
+  }
+
+  listGenerationPlatforms() {
+    return this.prisma.generationPlatform.findMany({
+      where: { active: true, slug: { not: 'wave-draft' } },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      select: {
+        slug: true,
+        name: true,
+        defaultOutputClass: true,
+        sortOrder: true,
+      },
+    });
   }
 
   async getPublishedTrack(trackId: string) {
@@ -209,13 +422,53 @@ export class CatalogService {
         title: true,
         status: true,
         aiOrigin: true,
+        outputClass: true,
         createdAt: true,
+        generationPlatform: {
+          select: {
+            slug: true,
+            name: true,
+          },
+        },
         partner: {
           select: {
             id: true,
             name: true,
             brandingName: true,
             slug: true,
+          },
+        },
+        categories: {
+          select: {
+            category: {
+              select: {
+                id: true,
+                slug: true,
+                name: true,
+              },
+            },
+          },
+        },
+        audioProfile: {
+          select: {
+            status: true,
+            format: true,
+            durationMs: true,
+            sampleRate: true,
+            channels: true,
+            bitrate: true,
+            integratedLoudnessLufs: true,
+            truePeakDbtp: true,
+            clippingRatio: true,
+            dynamicRangeDb: true,
+            bpmEstimated: true,
+            keyEstimated: true,
+            uniquenessStatus: true,
+            possibleMatchTrackId: true,
+            mixReadiness: true,
+            mixNotesJson: true,
+            errorMessage: true,
+            analyzedAt: true,
           },
         },
       },
@@ -252,10 +505,23 @@ export class CatalogService {
       title: track.title,
       status: track.status,
       aiOrigin: track.aiOrigin,
+      outputClass: track.outputClass,
       createdAt: track.createdAt,
+      generationPlatform: track.generationPlatform,
       partner: track.partner,
+      categories: track.categories.map(({ category }) => category),
+      audioProfile: track.audioProfile,
       commission: mapCreatorCommissionSummary(latestCampaignByTrack.get(track.id) ?? null),
     }));
+  }
+
+  async getCreatorTrack(userId: string, trackId: string) {
+    const tracks = await this.listCreatorTracks(userId);
+    const track = tracks.find((candidate) => candidate.id === trackId);
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+    return track;
   }
 
   async getCreatorStats(userId: string) {
@@ -366,6 +632,12 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
     title: track.title,
     status: track.status,
     aiOrigin: track.aiOrigin,
+    outputClass: track.outputClass,
+    durationMs: track.durationMs,
+    generationPlatform: {
+      slug: track.generationPlatform.slug,
+      name: track.generationPlatform.name,
+    },
     partner: track.partner
       ? {
           id: track.partner.id,
@@ -383,6 +655,15 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
     categories: track.categories.map(({ category }) => category),
   };
 }
+
+type CreatorCommissionBadge = 'voting' | 'released' | 'commissioned_tba';
+
+type CreatorCommissionSummary = {
+  campaignId: string;
+  status: string;
+  badge: CreatorCommissionBadge;
+  winnerDisplayName?: string;
+};
 
 type CreatorCampaignRecord = {
   id: string;

@@ -60,7 +60,7 @@ The app uses `jest-expo` for tests and Expo's TypeScript config for typechecking
 
 - `Home`: Wavelength brand hero and claims CTA.
 - `Claims`: unclaimed track inbox and claim action.
-- `Library`: attributed tracks and publish action.
+- `Library`: attributed tracks, publish action, and commission status badges (`CommissionStatusBadge`) when `GET /v1/creator/tracks` returns a `commission` summary — **Commission voting**, **Commissioned (artist TBA)**, or **Released · winner name**.
 - `Stats`: seven-day plays, total track count, and published count.
 - `Payouts`: ledger totals by payout status with a Stripe Connect placeholder.
 - `Profile`: creator profile and day-job story.

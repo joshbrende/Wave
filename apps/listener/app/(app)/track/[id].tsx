@@ -17,6 +17,7 @@ import {
   type CatalogTrack,
 } from '../../../src/api/listener';
 import { AiOriginBadge, BrandHeader, CommissionBadge } from '../../../src/components/listener';
+import { usePlayback } from '../../../src/playback/PlaybackContext';
 import { tokens } from '../../../src/theme/tokens';
 
 const PLAYBACK_EVENT_THROTTLE_MS = 10_000;
@@ -24,6 +25,7 @@ const PLAYBACK_EVENT_THROTTLE_MS = 10_000;
 export default function TrackPlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const listenerApi = useListenerApi();
+  const { setNowPlaying, setPlaying } = usePlayback();
   const soundRef = useRef<Audio.Sound | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const deviceHashRef = useRef(createPlaybackDeviceHash());
@@ -73,6 +75,7 @@ export default function TrackPlayerScreen() {
         }
 
         soundRef.current = sound;
+        setNowPlaying(nextTrack, true);
         setError(null);
       } catch (err) {
         if (active) {
@@ -96,7 +99,7 @@ export default function TrackPlayerScreen() {
         void sound.unloadAsync();
       }
     };
-  }, [id, listenerApi]);
+  }, [id, listenerApi, setNowPlaying]);
 
   async function onPlaybackStatusUpdate(status: AVPlaybackStatus, trackId: string) {
     if (!status.isLoaded) {
@@ -106,6 +109,7 @@ export default function TrackPlayerScreen() {
     const nextProgressMs = Math.max(0, status.positionMillis);
     setProgressMs(nextProgressMs);
     setDurationMs(status.durationMillis ?? null);
+    setPlaying(status.isPlaying);
 
     const now = Date.now();
     const elapsed = now - lastEventRef.current.sentAt;
@@ -153,6 +157,11 @@ export default function TrackPlayerScreen() {
     }
 
     await runAction(async () => {
+      try {
+        await listenerApi.createShare({ trackId: track.id, channel: 'system' });
+      } catch {
+        // Sharing should stay available if analytics delivery is temporarily unavailable.
+      }
       await Share.share({
         message: `Listen to ${track.title} on Wavelength`,
         title: track.title,

@@ -29,8 +29,8 @@ describe('nextClaimOutcome', () => {
 
 describe('ClaimsService.submitClaim', () => {
   it('first claim verifies and attributes the track', async () => {
-    const { claims, prisma, tracks } = createClaimsPrismaMock();
-    const service = new ClaimsService(prisma as never);
+    const { claims, prisma, tracks, audioAnalysisRunner } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never, audioAnalysisRunner as never);
 
     const result = await service.submitClaim('user-1', 'track-1');
 
@@ -55,8 +55,8 @@ describe('ClaimsService.submitClaim', () => {
   });
 
   it('second claim contests the track', async () => {
-    const { prisma, tracks } = createClaimsPrismaMock();
-    const service = new ClaimsService(prisma as never);
+    const { prisma, tracks, audioAnalysisRunner } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never, audioAnalysisRunner as never);
 
     await service.submitClaim('user-1', 'track-1');
     const result = await service.submitClaim('user-2', 'track-1');
@@ -71,8 +71,8 @@ describe('ClaimsService.submitClaim', () => {
   });
 
   it('same user claims twice returns verified without contesting', async () => {
-    const { prisma, tracks } = createClaimsPrismaMock();
-    const service = new ClaimsService(prisma as never);
+    const { prisma, tracks, audioAnalysisRunner } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never, audioAnalysisRunner as never);
 
     const first = await service.submitClaim('user-1', 'track-1');
     const second = await service.submitClaim('user-1', 'track-1');
@@ -96,8 +96,8 @@ describe('ClaimsService.submitClaim', () => {
   });
 
   it('re-checks verified claims inside the transaction before creating', async () => {
-    const { prisma, claims } = createClaimsPrismaMock();
-    const service = new ClaimsService(prisma as never);
+    const { prisma, claims, audioAnalysisRunner } = createClaimsPrismaMock();
+    const service = new ClaimsService(prisma as never, audioAnalysisRunner as never);
 
     prisma.$transaction.mockImplementationOnce(async (callback) => {
       claims.push({
@@ -116,15 +116,36 @@ describe('ClaimsService.submitClaim', () => {
     expect(prisma.claim.create).not.toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
+
+  it('enqueues audio analysis when the track has objectKey', async () => {
+    const { prisma, audioAnalysisRunner } = createClaimsPrismaMock({
+      objectKey: 'partners/partner-1/track-1/audio',
+    });
+    const service = new ClaimsService(prisma as never, audioAnalysisRunner as never);
+
+    await service.submitClaim('user-1', 'track-1');
+
+    expect(audioAnalysisRunner.enqueueForTrack).toHaveBeenCalledWith('track-1');
+  });
+
+  it('skips audio analysis enqueue when objectKey is missing', async () => {
+    const { prisma, audioAnalysisRunner } = createClaimsPrismaMock({ objectKey: null });
+    const service = new ClaimsService(prisma as never, audioAnalysisRunner as never);
+
+    await service.submitClaim('user-1', 'track-1');
+
+    expect(audioAnalysisRunner.enqueueForTrack).not.toHaveBeenCalled();
+  });
 });
 
-function createClaimsPrismaMock() {
+function createClaimsPrismaMock(options?: { objectKey?: string | null }) {
   const tracks = [
     {
       id: 'track-1',
       title: 'Neon Pulse',
       status: 'UNCLAIMED',
       creatorId: null as string | null,
+      objectKey: options && 'objectKey' in options ? options.objectKey : null,
     },
   ];
   const creatorProfiles: Array<{ id: string; userId: string }> = [];
@@ -191,5 +212,9 @@ function createClaimsPrismaMock() {
     },
   };
 
-  return { claims, creatorProfiles, prisma, tracks };
+  const audioAnalysisRunner = {
+    enqueueForTrack: vi.fn(async () => undefined),
+  };
+
+  return { claims, creatorProfiles, prisma, tracks, audioAnalysisRunner };
 }

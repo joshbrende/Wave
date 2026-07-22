@@ -18,6 +18,7 @@ export type RateLimitMetadata = {
   limit: number;
   windowSec: number;
   keyPrefix: string;
+  includeUserAndIp?: boolean;
 };
 
 type RequestWithTrustIdentity = Request & {
@@ -73,11 +74,12 @@ export class RateLimitGuard implements CanActivate, OnModuleDestroy {
     }
 
     const request = context.switchToHttp().getRequest<RequestWithTrustIdentity>();
-    const key = `${metadata.keyPrefix}:${this.identityFor(request)}`;
-    const count = await this.increment(key, metadata.windowSec);
-
-    if (count > metadata.limit) {
-      throw new HttpException('Rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+    for (const identity of this.identitiesFor(request, metadata.includeUserAndIp)) {
+      const key = `${metadata.keyPrefix}:${identity}`;
+      const count = await this.increment(key, metadata.windowSec);
+      if (count > metadata.limit) {
+        throw new HttpException('Rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+      }
     }
 
     return true;
@@ -124,5 +126,17 @@ export class RateLimitGuard implements CanActivate, OnModuleDestroy {
       request.socket.remoteAddress ??
       'anonymous'
     );
+  }
+
+  private identitiesFor(
+    request: RequestWithTrustIdentity,
+    includeUserAndIp = false,
+  ): string[] {
+    if (!includeUserAndIp || !request.user?.id) {
+      return [this.identityFor(request)];
+    }
+
+    const ip = request.ip ?? request.socket.remoteAddress ?? 'anonymous';
+    return [`user:${request.user.id}`, `ip:${ip}`];
   }
 }

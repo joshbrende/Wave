@@ -7,14 +7,16 @@ export class CategoryService {
 
   list() {
     return this.prisma.category.findMany({
-      orderBy: {
-        slug: 'asc',
-      },
+      orderBy: [{ groupSort: 'asc' }, { sortOrder: 'asc' }, { name: 'asc' }],
       select: {
         id: true,
         slug: true,
         name: true,
         source: true,
+        groupSlug: true,
+        groupName: true,
+        groupSort: true,
+        sortOrder: true,
       },
     });
   }

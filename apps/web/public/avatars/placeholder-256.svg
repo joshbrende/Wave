@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Wave avatar placeholder">
+  <rect width="256" height="256" rx="48" fill="#B026FF"/>
+  <circle cx="128" cy="100" r="44" fill="#FFFFFF" fill-opacity="0.9"/>
+  <ellipse cx="128" cy="210" rx="78" ry="56" fill="#FFFFFF" fill-opacity="0.9"/>
+  <text x="16" y="244" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#0A0A0A" fill-opacity="0.45">256×256</text>
+</svg>

@@ -27,6 +27,27 @@ enum TrackStatus {
   COMMISSION_RELEASED
 }
 
+enum OutputClass {
+  FULL_SONG
+  INSTRUMENTAL
+  DAW_ASSISTED
+  OPEN_SOURCE
+}
+
+enum MixReadiness {
+  pending
+  ready
+  needs_attention
+  failed
+}
+
+enum UniquenessStatus {
+  pending
+  clear
+  possible_match
+  skipped
+}
+
 enum ClaimStatus {
   PENDING
   VERIFIED
@@ -55,6 +76,7 @@ model User {
   playEvents     PlayEvent[]
   votes          Vote[]
   boosts         Boost[]
+  shares         TrackShare[]
 }
 
 model Save {
@@ -97,15 +119,29 @@ model CreatorProfile {
   tracks   Track[] @relation("CreatorTracks")
 }
 
+model GenerationPlatform {
+  id                 String      @id @default(cuid())
+  slug               String      @unique
+  name               String
+  defaultOutputClass OutputClass
+  sortOrder          Int         @default(0)
+  active             Boolean     @default(true)
+  createdAt          DateTime    @default(now())
+  tracks             Track[]
+  partners           Partner[]   @relation("PartnerDefaultPlatform")
+}
+
 model Partner {
-  id           String             @id @default(cuid())
-  name         String
-  slug         String             @unique
-  apiKeyHash   String
-  brandingName String?
-  createdAt    DateTime           @default(now())
-  tracks       Track[]
-  ingestJobs   PartnerIngestJob[]
+  id                String              @id @default(cuid())
+  name              String
+  slug              String              @unique
+  apiKeyHash        String
+  brandingName      String?
+  defaultPlatformId String?
+  defaultPlatform   GenerationPlatform? @relation("PartnerDefaultPlatform", fields: [defaultPlatformId], references: [id])
+  createdAt         DateTime            @default(now())
+  tracks            Track[]
+  ingestJobs        PartnerIngestJob[]
 }
 
 model PartnerIngestJob {
@@ -123,35 +159,49 @@ model PartnerIngestJob {
 }
 
 model Category {
-  id     String          @id @default(cuid())
-  slug   String          @unique
-  name   String
-  source String
-  tracks TrackCategory[]
+  id        String          @id @default(cuid())
+  slug      String          @unique
+  name      String
+  source    String
+  groupSlug String          @default("electronic")
+  groupName String          @default("Electronic")
+  groupSort Int             @default(99)
+  sortOrder Int             @default(0)
+  tracks    TrackCategory[]
+
+  @@index([groupSlug, sortOrder])
 }
 
 model Track {
-  id                String          @id @default(cuid())
-  title             String
-  status            TrackStatus     @default(INGESTED)
-  aiOrigin          Boolean         @default(true)
-  partnerId         String?
-  partner           Partner?        @relation(fields: [partnerId], references: [id])
-  creatorId         String?
-  creator           CreatorProfile? @relation("CreatorTracks", fields: [creatorId], references: [id])
-  durationMs        Int?
-  objectKey         String?
-  hlsManifestKey    String?
-  partnerExternalId String?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  categories        TrackCategory[]
-  claims            Claim[]
-  releases          Release[]
-  playEvents        PlayEvent[]
-  chartEntries      ChartEntry[]
+  id                   String             @id @default(cuid())
+  title                String
+  status               TrackStatus        @default(INGESTED)
+  aiOrigin             Boolean            @default(true)
+  outputClass          OutputClass
+  generationPlatformId String
+  generationPlatform   GenerationPlatform @relation(fields: [generationPlatformId], references: [id])
+  partnerId            String?
+  partner              Partner?           @relation(fields: [partnerId], references: [id])
+  creatorId            String?
+  creator              CreatorProfile?    @relation("CreatorTracks", fields: [creatorId], references: [id])
+  durationMs           Int?
+  objectKey            String?
+  hlsManifestKey       String?
+  partnerExternalId    String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  categories           TrackCategory[]
+  claims               Claim[]
+  releases             Release[]
+  playEvents           PlayEvent[]
+  chartEntries         ChartEntry[]
+  audioProfile         TrackAudioProfile?
+  analysisJobs         AudioAnalysisJob[]
+  shares               TrackShare[]
 
   @@index([status])
+  @@index([outputClass])
+  @@index([generationPlatformId])
   @@unique([partnerId, partnerExternalId])
 }
 
@@ -263,6 +313,7 @@ model ArtistShortlistEntry {
   sortOrder    Int
   preCommitted Boolean              @default(false)
   declined     Boolean              @default(false)
+  invitedAt    DateTime?
   votes        Vote[]
   boosts       Boost[]
   wonCampaigns CommissionCampaign[] @relation("CampaignWinner")
@@ -283,18 +334,20 @@ model Vote {
 }
 
 model Boost {
-  id                    String               @id @default(cuid())
-  campaignId            String
-  campaign              CommissionCampaign   @relation(fields: [campaignId], references: [id])
-  userId                String
-  user                  User                 @relation(fields: [userId], references: [id])
-  shortlistEntryId      String
-  shortlistEntry        ArtistShortlistEntry @relation(fields: [shortlistEntryId], references: [id])
-  amountCents           Int
-  weightAdd             Float
-  stripePaymentIntentId String?
-  status                String               @default("recorded")
-  createdAt             DateTime             @default(now())
+  id                      String               @id @default(cuid())
+  campaignId              String
+  campaign                CommissionCampaign   @relation(fields: [campaignId], references: [id])
+  userId                  String
+  user                    User                 @relation(fields: [userId], references: [id])
+  shortlistEntryId        String
+  shortlistEntry          ArtistShortlistEntry @relation(fields: [shortlistEntryId], references: [id])
+  amountCents             Int
+  weightAdd               Float
+  stripeCheckoutSessionId String?              @unique
+  stripePaymentIntentId   String?
+  stripeRefundId          String?
+  status                  String               @default("pending_payment")
+  createdAt               DateTime             @default(now())
 }
 
 model SplitTable {
@@ -326,4 +379,69 @@ model AuditLog {
   action    String
   metaJson  Json?
   createdAt DateTime @default(now())
+}
+
+model TrackAudioProfile {
+  id                     String           @id @default(cuid())
+  trackId                String           @unique
+  track                  Track            @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status                 String
+  analyzerId             String
+  format                 String?
+  durationMs             Int?
+  sampleRate             Int?
+  channels               Int?
+  bitrate                Int?
+  integratedLoudnessLufs Float?
+  truePeakDbtp           Float?
+  clippingRatio          Float?
+  dynamicRangeDb         Float?
+  silenceHeadMs          Int?
+  silenceTailMs          Int?
+  bpmEstimated           Float?
+  keyEstimated           String?
+  bpmOverride            Float?
+  keyOverride            String?
+  energyCurveJson        Json?
+  sectionsJson           Json?
+  contentHash            String?
+  fingerprint            String?
+  uniquenessStatus       UniquenessStatus @default(pending)
+  possibleMatchTrackId   String?
+  mixReadiness           MixReadiness     @default(pending)
+  mixNotesJson           Json?
+  errorMessage           String?
+  analyzedAt             DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  @@index([contentHash])
+  @@index([uniquenessStatus])
+}
+
+model AudioAnalysisJob {
+  id        String   @id @default(cuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status    String
+  attempts  Int      @default(0)
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([trackId])
+}
+
+model TrackShare {
+  id        String   @id @default(cuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  channel   String
+  createdAt DateTime @default(now())
+
+  @@index([trackId, createdAt])
+  @@index([userId, createdAt])
 }

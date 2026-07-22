@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@import "@clerk/ui/themes/shadcn.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-player: var(--player);
+  --color-player-foreground: var(--player-foreground);
+  --font-sans: var(--font-body-loaded), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-loaded), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+:root {
+  --radius: 1rem;
+  --background: #f6f3fb;
+  --foreground: #120818;
+  --card: #fffdff;
+  --card-foreground: #120818;
+  --popover: #fffdff;
+  --popover-foreground: #120818;
+  --primary: #b026ff;
+  --primary-foreground: #ffffff;
+  --secondary: #ede6f7;
+  --secondary-foreground: #2a1538;
+  --muted: #ece6f4;
+  --muted-foreground: #6b5a7a;
+  --accent: #f0e4ff;
+  --accent-foreground: #3b1458;
+  --destructive: #dc2626;
+  --border: #ddd0ec;
+  --input: #ddd0ec;
+  --ring: #b026ff;
+  --sidebar: #0a0810;
+  --sidebar-foreground: #f5efff;
+  --sidebar-border: #2a1f38;
+  --sidebar-accent: #17101f;
+  --sidebar-accent-foreground: #f5efff;
+  --player: #0a0810;
+  --player-foreground: #f5efff;
+  --wave-glow: rgba(176, 38, 255, 0.35);
+}
+
+.dark {
+  --background: #0a0810;
+  --foreground: #f5efff;
+  --card: #14101c;
+  --card-foreground: #f5efff;
+  --popover: #14101c;
+  --popover-foreground: #f5efff;
+  --primary: #c44dff;
+  --primary-foreground: #ffffff;
+  --secondary: #1e1628;
+  --secondary-foreground: #e9d8ff;
+  --muted: #1a1424;
+  --muted-foreground: #a794b8;
+  --accent: #221830;
+  --accent-foreground: #efd6ff;
+  --destructive: #f87171;
+  --border: #2a2238;
+  --input: #2a2238;
+  --ring: #c44dff;
+  --sidebar: #07050c;
+  --sidebar-foreground: #f5efff;
+  --sidebar-border: #241a32;
+  --sidebar-accent: #120d1a;
+  --sidebar-accent-foreground: #f5efff;
+  --player: #07050c;
+  --player-foreground: #f5efff;
+  --wave-glow: rgba(196, 77, 255, 0.45);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    margin: 0;
+    min-height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+@layer utilities {
+  .wave-canvas {
+    background:
+      radial-gradient(ellipse 80% 50% at 100% -10%, rgba(176, 38, 255, 0.14), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 0% 100%, rgba(176, 38, 255, 0.08), transparent 50%),
+      var(--background);
+  }
+
+  .wave-card {
+    @apply rounded-2xl border border-border/80 bg-card/90 shadow-sm backdrop-blur-sm;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.04) inset,
+      0 12px 40px -20px rgba(176, 38, 255, 0.15);
+  }
+
+  .dark .wave-card {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.03) inset,
+      0 16px 48px -24px rgba(196, 77, 255, 0.25);
+  }
+
+  .wave-glow-ring {
+    box-shadow: 0 0 0 1px rgba(176, 38, 255, 0.2), 0 0 28px -4px var(--wave-glow);
+  }
+
+  .wave-nav-active {
+    @apply bg-primary text-primary-foreground;
+    box-shadow: 0 0 24px -4px var(--wave-glow);
+  }
+
+  .wave-pill {
+    @apply rounded-full;
+  }
+
+  .wave-gradient-text {
+    @apply bg-gradient-to-r from-primary via-[#d56bff] to-[#8b5cf6] bg-clip-text text-transparent;
+  }
+
+  .wave-tab-active {
+    @apply bg-primary text-primary-foreground;
+    box-shadow: 0 4px 24px -6px var(--wave-glow);
+  }
+}

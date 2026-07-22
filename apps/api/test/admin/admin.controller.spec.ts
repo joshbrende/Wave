@@ -11,7 +11,13 @@ describe('AdminController.freezeChart', () => {
         create: vi.fn(),
       },
     };
-    const controller = new AdminController(freezeStore as never, prisma as never, { listContestedTracks: vi.fn() } as never, { listPartnersSummary: vi.fn() } as never);
+    const controller = new AdminController(
+      freezeStore as never,
+      {} as never,
+      prisma as never,
+      { listContestedTracks: vi.fn() } as never,
+      { listPartnersSummary: vi.fn() } as never,
+    );
 
     await expect(
       controller.freezeChart('global', { id: 'admin-user' }),

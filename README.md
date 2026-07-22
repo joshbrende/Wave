@@ -1,14 +1,29 @@
-# Wavelength Phase 0 API
+# Wave (Wavelength) — Monorepo
 
-Backend API for Wavelength, an AI music streaming platform. The Phase 0 API is a NestJS service in `apps/api` with Prisma/Postgres persistence, optional Redis-backed queues/rate limits, Clerk auth, partner ingest, playback, media, catalog, charts, billing, claims, notifications, trust, and admin endpoints.
+AI music streaming platform. Product brand in the browser is **Wave**; packages/API may still use the Wavelength name.
 
-The Phase 1 creator app lives in `apps/creator`. See `apps/creator/README.md` for the Expo runbook, required public environment variables, and creator app test/typecheck commands.
+| Surface | Path | Notes |
+|---------|------|--------|
+| API | `apps/api` | NestJS + Prisma/Postgres, Redis optional, Clerk, catalog/charts/commission/billing |
+| Creator | `apps/creator` | Expo — see `apps/creator/README.md` |
+| Listener | `apps/listener` | Expo — votes/boosts; see `apps/listener/README.md` |
+| Admin | `apps/admin` | Next.js curator portal — see `apps/admin/README.md` |
+| Web | `apps/web` | Landing `/` + Discover shell `:3001` — shadcn, Clerk; see `apps/web/README.md` |
 
-The Phase 2 listener app lives in `apps/listener`. See `apps/listener/README.md` for the listener Expo runbook, playback notes, and listener app test/typecheck commands.
+## Phase status
 
-Phase 3 adds the commissioning loop: admin opens campaigns, listeners vote and boost, winner stays secret until release. See [Commissioning runbook](#commissioning-runbook) below.
+| Phase | Surface | Status |
+|-------|---------|--------|
+| 0 | `apps/api` | Complete — see smoke in app READMEs |
+| 1 | `apps/creator` | Complete — see smoke in app READMEs |
+| 2 | `apps/listener` | Complete — see smoke in app READMEs |
+| 3 | Commissioning | Complete — see smoke in app READMEs |
+| 4 | `apps/admin` | Complete — see smoke in app READMEs |
 
-The Phase 4 admin portal lives in `apps/admin`. See `apps/admin/README.md` for the curator runbook, Clerk setup, and admin build commands.
+Deferred product work (Connect payouts UI, DMCA, HLS vendor, ads, search, …) lives in
+[`docs/superpowers/specs/2026-07-21-deferred-scope-phase5-closure.md`](docs/superpowers/specs/2026-07-21-deferred-scope-phase5-closure.md) as **Phase 5+**. Do not expand Phases 0–4 with those items.
+
+Phase 3 commissioning: admin opens campaigns, listeners vote and boost, winner stays secret until release. See [Commissioning runbook](#commissioning-runbook).
 
 ## Requirements
 
@@ -29,8 +44,22 @@ PORT=3000
 # Optional Redis/BullMQ/rate-limit/chart-freeze backend
 REDIS_URL="redis://localhost:6379"
 
-# Clerk auth
+# Clerk auth (free Clerk account works internationally — required for votes/saves)
 CLERK_SECRET_KEY="sk_test_..."
+CLERK_PUBLISHABLE_KEY="pk_test_..."
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
+
+# Optional: grant ADMIN on seed (Clerk user id from dashboard)
+# SEED_ADMIN_CLERK_USER_ID="user_..."
+
+# Local API-only auth escape hatch (never production)
+# DEV_AUTH_TOKEN="wave-dev-token"
+
+# Payments: stub by default (no company/PSP). Later: stripe | paynow
+PAYMENT_PROVIDER=stub
+API_PUBLIC_URL=http://localhost:3000
+STRIPE_SUCCESS_URL=http://localhost:3001/boosts/success?boostId=
+STRIPE_CANCEL_URL=http://localhost:3001/boosts/cancel?boostId=
 
 # Optional media storage
 R2_ACCOUNT_ID=""
@@ -46,6 +75,30 @@ ABUSE_IP_PROVIDER="noop"
 ABUSEIPDB_API_KEY=""
 ABUSEIPDB_SCORE_THRESHOLD=50
 ```
+
+## Clerk setup (API + listener + web)
+
+1. Create a free app at [clerk.com](https://clerk.com) (works from Zimbabwe).
+2. Copy **Secret key** → `apps/api/.env` as `CLERK_SECRET_KEY`.
+3. Copy **Publishable key** → Expo apps as `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`, and API `CLERK_PUBLISHABLE_KEY` if used.
+4. For **Wave web** (`apps/web`), run `clerk init` (or copy keys into `apps/web/.env.local` as `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY`).
+5. **Copy the same Clerk keys into `apps/api/.env`** as `CLERK_SECRET_KEY` and `CLERK_PUBLISHABLE_KEY`. Web and API must use the same Clerk app or profile sync returns 401 / “backend not configured”.
+6. Enable email/password (or preferred methods) in the Clerk dashboard.
+7. Restart API + web/Expo, then use **Log in** on `http://localhost:3001` or the Expo sign-in screen.
+
+Without Clerk keys, authenticated API routes return 401. For API curl smoke tests only, set `DEV_AUTH_TOKEN` and send `Authorization: Bearer <token>`.
+
+Web routes: marketing `/`, product `/discover` (and Browse/Charts/Commission/Studios public; Library requires sign-in).
+
+## Payment stub (no Stripe / no company yet)
+
+With `PAYMENT_PROVIDER=stub` (default):
+
+1. `POST /v1/commission/campaigns/:id/boosts` returns a `checkoutUrl` under `/v1/billing/stub/checkout/:boostId`.
+2. Opening that URL marks the boost `recorded` and redirects to the web success page.
+3. Void/refunds use stub refund IDs — no real money moves.
+
+When you incorporate a company, swap to Paynow (ZW) or another PSP behind the same `PaymentPort`.
 
 ## Install
 
@@ -112,7 +165,7 @@ Expected response:
 
 ## Commissioning runbook
 
-Phase 3 commissioning lets admins open a vote on a curated artist shortlist (3–5 names) for a chart-eligible track. Listeners cast one vote per campaign (subscriber-weighted) and may record optional boosts (payment stubbed until Stripe is wired). The winning artist identity stays secret until an admin releases the commissioned track.
+Phase 3 commissioning lets admins open a vote on a curated artist shortlist (3–5 names) for a chart-eligible track. Listeners cast one vote per campaign (subscriber-weighted) and may optionally boost (Checkout via `PaymentPort`; default **stub**, optional Stripe later / Paynow when incorporated). The winning artist identity stays secret until an admin releases the commissioned track.
 
 ### Admin flow
 
@@ -157,7 +210,22 @@ Authenticated listener routes under `/v1/commission/campaigns`:
 - `GET /active` — open campaigns with redacted DTOs and live tallies
 - `GET /:id` — campaign detail (no winner unless `status === 'released'`)
 - `POST /:id/votes` — `{ "shortlistEntryId": "..." }`, one vote per user
-- `POST /:id/boosts` — `{ "shortlistEntryId": "...", "amountCents": 500 }`, capped per user
+- `POST /:id/boosts` — starts Checkout (`stub` or `stripe`); returns `{ boostId, checkoutUrl, amountCents, weightAdd, status: "pending_payment" }`. Tallies update only after the boost is `recorded`.
+- `GET /v1/commission/boosts/:boostId` — owner status poll (Expo); web success/cancel pages are at `/boosts/*`.
+
+### Boosts (local stub by default)
+
+```bash
+# apps/api/.env
+PAYMENT_PROVIDER=stub
+API_PUBLIC_URL=http://localhost:3000
+STRIPE_SUCCESS_URL=http://localhost:3001/boosts/success?boostId=
+STRIPE_CANCEL_URL=http://localhost:3001/boosts/cancel?boostId=
+```
+
+Stub checkout: `GET /v1/billing/stub/checkout/:boostId` marks the boost paid and redirects to the success page. No company or Stripe account required.
+
+Optional later (`PAYMENT_PROVIDER=stripe`) still uses Stripe webhooks when you have a supported entity — see `docs/superpowers/specs/2026-07-14-stripe-boosts-design.md`.
 
 The listener Expo app exposes these on the **Commission** tab (`apps/listener/app/(app)/commission.tsx`).
 
@@ -184,5 +252,6 @@ Key cases: `commissioning.public.spec.ts` (list/vote/boost redaction), `commissi
 
 - Free listener vote weight: **1**
 - Subscriber (`SUBSCRIBER` role) vote weight: **3**
-- Boost weight: `floor(amountCents / 100)`, minimum 1
-- Per-user boost cap per campaign: **5** total weight
+- Boost weight: `floor(amountCents / 100)`, minimum 1; amount bounds **$1–$50** (`100`–`5000` cents)
+- Per-user boost cap per campaign: **5** total weight (counts `recorded` + `pending_payment`)
+- Unpaid boosts are `pending_payment`; tallies ignore everything except `recorded`

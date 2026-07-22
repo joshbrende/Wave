@@ -32,21 +32,24 @@ import { SaveButton } from '@/src/components/SaveButton';
 import { formatDuration, trackArtist } from '@/src/lib/api';
 import { cn } from '@/lib/utils';
 
-const MAIN_NAV = [
+const LISTEN_NAV = [
   { href: '/discover', label: 'Discover', icon: LayoutGrid },
   { href: '/browse', label: 'Browse', icon: Search },
   { href: '/charts', label: 'Charts', icon: TrendingUp },
   { href: '/commission', label: 'Commission', icon: Sparkles },
 ];
 
-const COLLECTION_NAV = [
+const LIBRARY_NAV = [
   { href: '/library', label: 'Library', icon: Heart },
   { href: '/profile', label: 'Profile', icon: UserRound },
+];
+
+const CREATE_NAV = [
   { href: '/creator', label: 'Creator studio', icon: Mic2 },
   { href: '/studios', label: 'AI studios', icon: Building2 },
 ];
 
-const MOBILE_NAV = [...MAIN_NAV, ...COLLECTION_NAV];
+const MOBILE_NAV = [...LISTEN_NAV, ...LIBRARY_NAV, ...CREATE_NAV];
 
 function ShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -81,9 +84,9 @@ function ShellInner({ children }: { children: ReactNode }) {
 
         <nav className="flex flex-col gap-1">
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/40">
-            Main
+            Listen
           </p>
-          {MAIN_NAV.map((item) => {
+          {LISTEN_NAV.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
@@ -106,9 +109,34 @@ function ShellInner({ children }: { children: ReactNode }) {
 
         <nav className="flex flex-col gap-1">
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/40">
-            Your collection
+            Library
           </p>
-          {COLLECTION_NAV.map((item) => {
+          {LIBRARY_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  'flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all duration-200',
+                  active
+                    ? 'wave-nav-active'
+                    : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                )}
+              >
+                <Icon className="size-4 shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <nav className="flex flex-col gap-1">
+          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/40">
+            Create
+          </p>
+          {CREATE_NAV.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (

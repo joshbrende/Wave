@@ -27,9 +27,9 @@
 
 .card {
   padding: var(--space-md);
-  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-magenta) 45%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--color-charcoal) 85%, var(--color-purple));
+  background: color-mix(in srgb, var(--color-charcoal) 92%, var(--color-beige));
 }
 
 .cardLabel {
@@ -57,22 +57,106 @@
   color: var(--color-magenta);
 }
 
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+}
+
+.dashboardPrimary,
+.dashboardSidebar {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.panelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.panelHeader .panelTitle {
+  margin-bottom: var(--space-xs);
+}
+
+.textLink {
+  color: var(--color-orange);
+  font-size: 0.85rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.textLink:hover {
+  color: var(--color-yellow);
+}
+
+.compactList {
+  display: grid;
+  gap: var(--space-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.compactListItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-beige) 20%, transparent);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.compactListItem:last-child {
+  border-bottom: none;
+}
+
+.compactListItem > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.compactListItem strong {
+  color: var(--color-beige);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactListItem span {
+  text-align: right;
+}
+
 .tableWrap {
   overflow-x: auto;
-  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-magenta) 45%, transparent);
   border-radius: 8px;
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 0.875rem;
 }
 
 .table th,
 .table td {
   padding: var(--space-sm) var(--space-md);
   text-align: left;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 35%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-beige) 25%, transparent);
 }
 
 .table th {
@@ -103,7 +187,7 @@
 
 .panel {
   padding: var(--space-md);
-  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-magenta) 45%, transparent);
   border-radius: 8px;
   margin-bottom: var(--space-md);
 }
@@ -126,6 +210,14 @@
   gap: var(--space-xs);
 }
 
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
 .label {
   font-size: 0.85rem;
   color: var(--color-beige);
@@ -135,7 +227,7 @@
 .textarea {
   padding: var(--space-sm) var(--space-md);
   border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--color-purple) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-beige) 35%, transparent);
   background: color-mix(in srgb, var(--color-charcoal) 90%, black);
   color: var(--color-beige);
   font: inherit;
@@ -173,7 +265,7 @@ a.buttonSecondary,
 }
 
 .buttonSecondary {
-  background: color-mix(in srgb, var(--color-purple) 50%, transparent);
+  background: color-mix(in srgb, var(--color-magenta) 25%, var(--color-charcoal));
   color: var(--color-beige);
 }
 
@@ -243,7 +335,7 @@ a.buttonSecondary,
   justify-content: space-between;
   gap: var(--space-md);
   padding: var(--space-sm) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 25%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-beige) 20%, transparent);
 }
 
 .shortlistItem:last-child {
@@ -268,4 +360,16 @@ a.buttonSecondary,
   color: var(--color-muted);
   font-size: 0.85rem;
   margin: 0;
+}
+
+@media (max-width: 900px) {
+  .dashboardGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .panelHeader {
+    flex-direction: column;
+  }
 }

@@ -20,12 +20,16 @@
 .shell {
   min-height: 100vh;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: stretch;
+  background: var(--color-charcoal);
 }
 
 .main {
   flex: 1;
+  min-width: 0;
   padding: var(--space-lg);
+  background: color-mix(in srgb, var(--color-charcoal) 88%, black);
 }
 
 .pageTitle {

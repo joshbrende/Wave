@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreatorClaimQueue } from '@/src/components/CreatorClaimQueue';
 import { CreatorStudioActions } from '@/src/components/CreatorStudioActions';
-import { CreatorTrackList } from '@/src/components/CreatorTrackList';
 import { EmptyState } from '@/src/components/PageChrome';
 import { RoleBadge } from '@/src/components/RoleBadge';
 import {
@@ -35,10 +34,14 @@ function KpiCard({
       </CardHeader>
       <CardContent>
         <p className="text-xs text-muted-foreground">{hint}</p>
-        <div className="mt-4 h-10 rounded-md bg-gradient-to-r from-primary/20 via-primary/5 to-transparent" />
+        <div className="mt-4 h-1 rounded-full bg-primary/40" />
       </CardContent>
     </Card>
   );
+}
+
+function statusLabel(status: string) {
+  return status.replace(/_/g, ' ').toLowerCase();
 }
 
 function statusBreakdown(tracks: CreatorTrack[]) {
@@ -98,6 +101,7 @@ export default async function CreatorDashboardPage() {
   const statuses = statusBreakdown(tracks);
   const partners = partnerBreakdown(tracks);
   const commissionTracks = tracks.filter((track) => track.commission);
+  const openClaims = inbox.length;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
@@ -112,21 +116,26 @@ export default async function CreatorDashboardPage() {
 
         <CreatorStudioActions />
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <KpiCard
-            label="Attributed tracks"
+            label="Catalog tracks"
             value={stats.trackCount}
-            hint="Uploaded or claimed and linked to your creator profile"
+            hint="Attributed, draft, and published releases linked to your creator profile"
+          />
+          <KpiCard
+            label="Claims open"
+            value={openClaims}
+            hint="Partner-ingested tracks awaiting ownership verification"
+          />
+          <KpiCard
+            label="Commission-linked"
+            value={commissionTracks.length}
+            hint="Catalog tracks currently linked to a commission campaign"
           />
           <KpiCard
             label="Plays (7 days)"
             value={stats.plays7d.toLocaleString()}
             hint="Counted listener sessions on your catalog"
-          />
-          <KpiCard
-            label="Published"
-            value={stats.publishedCount}
-            hint="Live on Wave with platform and output class"
           />
         </div>
 
@@ -186,14 +195,71 @@ export default async function CreatorDashboardPage() {
         <section>
           <div className="mb-4 flex items-end justify-between gap-2">
             <div>
-              <h2 className="font-display text-xl font-bold">My tracks</h2>
-              <p className="text-sm text-muted-foreground">Publish attributed releases to the listener catalog</p>
+              <h2 className="font-display text-xl font-bold">Recent tracks</h2>
+              <p className="text-sm text-muted-foreground">
+                Latest attributed releases and their publication readiness
+              </p>
             </div>
             <Link href="/creator/tracks" className="text-sm text-primary underline-offset-4 hover:underline">
               View all
             </Link>
           </div>
-          <CreatorTrackList tracks={tracks.slice(0, 4)} />
+          <Card className="overflow-hidden shadow-sm">
+            {tracks.length === 0 ? (
+              <CardContent className="py-8 text-sm text-muted-foreground">
+                No attributed tracks yet. Upload a track or open the claim inbox to verify partner-ingested
+                releases.
+              </CardContent>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-152 text-left text-sm">
+                  <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        Track
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        Status
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        Platform
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        Mix
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {tracks.slice(0, 8).map((track) => (
+                      <tr key={track.id} className="hover:bg-muted/30">
+                        <td className="px-4 py-3 font-medium">
+                          <Link
+                            href={`/creator/tracks/${encodeURIComponent(track.id)}`}
+                            className="hover:text-primary hover:underline"
+                          >
+                            {track.title}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="secondary" className="capitalize">
+                            {statusLabel(track.status)}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {track.generationPlatform?.name ?? 'Not set'}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {track.audioProfile?.mixReadiness
+                            ? track.audioProfile.mixReadiness.replace(/_/g, ' ')
+                            : 'Not analyzed'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
         </section>
       </div>
 

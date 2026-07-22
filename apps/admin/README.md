@@ -40,17 +40,40 @@ npm run build
 npm run start
 ```
 
+## Curator sidebar
+
+The admin shell uses a fixed left sidebar (~240px) with Wave branding, grouped navigation, and a Clerk `UserButton` footer. Active links use magenta accent on charcoal (VHS tokens — not indigo).
+
+| Group | Links |
+|-------|-------|
+| **Overview** | Dashboard (`/dashboard`) |
+| **Music ops** | Charts (`/charts`), Partners (`/partners`) |
+| **Commission** | Campaigns (`/commission`), Open campaign (`/commission/new`) |
+| **Trust** | Contested claims (`/claims`) |
+
 ## Portal sections
 
 | Route | Purpose |
 |-------|---------|
-| `/dashboard` | Summary cards and quick links |
+| `/dashboard` | KPI row plus dense music-ops panels (see below) |
 | `/commission` | Campaign list |
 | `/commission/new` | Open a campaign (`POST /v1/admin/commission/campaigns`) |
 | `/commission/[id]` | Close, decline, invite, pre-commit, start production, void, release |
 | `/charts` | Recompute snapshot (plays/saves/ratings) or freeze |
 | `/claims` | Contested tracks (`GET /v1/admin/claims/contested`) |
 | `/partners` | Partner ingest counts (`GET /v1/admin/partners`) |
+
+## Dashboard panels
+
+`/dashboard` loads real data from existing admin fetches — no placeholder analytics.
+
+1. **KPI row** — open campaigns, awaiting release, contested claims, partner count (each links to the relevant route).
+2. **Campaigns table** — up to eight campaigns with status, track ID, shortlist size, and updated time; row links to `/commission/[id]`.
+3. **Charts panel** — short copy plus link to `/charts` for recompute/freeze actions.
+4. **Partners list** — name, slug, and ingest job count (sidebar column).
+5. **Contested claims** — compact list with title, claim count, and status pill, or honest empty copy.
+
+Empty states appear when seed data has no campaigns, partners, or contested tracks.
 
 ## Security notes
 
@@ -65,12 +88,19 @@ npm run start
 - `npm run start` — run production server
 - `npm run lint` — ESLint
 
-## Smoke checklist (Phase 4)
+## Smoke checklist (Phase 4 + shells)
+
+**Admin (`:3002`)**
 
 1. API running on `:3000`; user has `ADMIN` role (`GET /v1/me`).
-2. Open `/dashboard` — no forbidden gate.
-3. `/commission/new` — create campaign on a commission-eligible track.
-4. `/commission/[id]` — close vote; confirm winner visible to admin only.
-5. `/charts` — recompute or freeze.
-6. `/claims` — contested list loads (may be empty).
-7. `/partners` — partner row counts load.
+2. Sidebar visible with four groups (Overview, Music ops, Commission, Trust); active link uses magenta accent.
+3. `/dashboard` — KPI cards show real counts; campaigns table, charts panel, partners list, and contested claims render (empty copy when counts are zero).
+4. `/commission/new` — create campaign on a commission-eligible track.
+5. `/commission/[id]` — close vote; confirm winner visible to admin only.
+6. `/charts` — recompute or freeze.
+7. `/claims` — contested list loads (may be empty).
+8. `/partners` — partner row counts load.
+
+**Web (`:3001`, optional cross-surface check)**
+
+9. Listener sidebar groups (Listen / Library / Create) and creator dashboard KPIs/recent tracks look on-brand with Wave purple — no indigo mock theme.

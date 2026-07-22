@@ -159,11 +159,17 @@ model PartnerIngestJob {
 }
 
 model Category {
-  id     String          @id @default(cuid())
-  slug   String          @unique
-  name   String
-  source String
-  tracks TrackCategory[]
+  id        String          @id @default(cuid())
+  slug      String          @unique
+  name      String
+  source    String
+  groupSlug String          @default("electronic")
+  groupName String          @default("Electronic")
+  groupSort Int             @default(99)
+  sortOrder Int             @default(0)
+  tracks    TrackCategory[]
+
+  @@index([groupSlug, sortOrder])
 }
 
 model Track {

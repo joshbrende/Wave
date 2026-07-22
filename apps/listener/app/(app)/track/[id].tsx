@@ -153,6 +153,11 @@ export default function TrackPlayerScreen() {
     }
 
     await runAction(async () => {
+      try {
+        await listenerApi.createShare({ trackId: track.id, channel: 'system' });
+      } catch {
+        // Sharing should stay available if analytics delivery is temporarily unavailable.
+      }
       await Share.share({
         message: `Listen to ${track.title} on Wavelength`,
         title: track.title,

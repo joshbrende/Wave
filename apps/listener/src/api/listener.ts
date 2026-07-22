@@ -143,6 +143,8 @@ export function createListenerApi(api: Api) {
     listFollows: () => api<ListenerFollow[]>('/v1/listener/follows'),
     toggleFollow: (creatorProfileId: string) =>
       api<{ creatorProfileId: string; following: boolean }>('/v1/listener/follows', postJson({ creatorProfileId })),
+    createShare: (input: { trackId: string; channel: 'copy' | 'system' }) =>
+      api<{ ok: boolean }>('/v1/listener/shares', postJson(input)),
   };
 }
 

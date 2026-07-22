@@ -20,6 +20,18 @@ describe('createListenerApi', () => {
     expect(api).toHaveBeenCalledWith('/v1/catalog/tracks?category=neon-soul&q=dream+pop');
   });
 
+  test('creates a system share with its track id', async () => {
+    api.mockResolvedValue({});
+    const listenerApi = createListenerApi(api);
+
+    await listenerApi.createShare({ trackId: 'track-1', channel: 'system' });
+
+    expect(api).toHaveBeenCalledWith('/v1/listener/shares', {
+      body: JSON.stringify({ trackId: 'track-1', channel: 'system' }),
+      method: 'POST',
+    });
+  });
+
   test('requests playback sessions, progress events, saves, ratings, and follows', async () => {
     api.mockResolvedValue({});
     const listenerApi = createListenerApi(api);

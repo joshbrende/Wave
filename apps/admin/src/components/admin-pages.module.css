@@ -27,9 +27,9 @@
 
 .card {
   padding: var(--space-md);
-  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-magenta) 45%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--color-charcoal) 85%, var(--color-purple));
+  background: color-mix(in srgb, var(--color-charcoal) 92%, var(--color-beige));
 }
 
 .cardLabel {
@@ -114,7 +114,7 @@
   justify-content: space-between;
   gap: var(--space-sm);
   padding: var(--space-sm) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 25%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-beige) 20%, transparent);
   color: var(--color-muted);
   font-size: 0.85rem;
 }
@@ -142,7 +142,7 @@
 
 .tableWrap {
   overflow-x: auto;
-  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-magenta) 45%, transparent);
   border-radius: 8px;
 }
 
@@ -156,7 +156,7 @@
 .table td {
   padding: var(--space-sm) var(--space-md);
   text-align: left;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 35%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-beige) 25%, transparent);
 }
 
 .table th {
@@ -187,7 +187,7 @@
 
 .panel {
   padding: var(--space-md);
-  border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-magenta) 45%, transparent);
   border-radius: 8px;
   margin-bottom: var(--space-md);
 }
@@ -227,7 +227,7 @@
 .textarea {
   padding: var(--space-sm) var(--space-md);
   border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--color-purple) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-beige) 35%, transparent);
   background: color-mix(in srgb, var(--color-charcoal) 90%, black);
   color: var(--color-beige);
   font: inherit;
@@ -265,7 +265,7 @@ a.buttonSecondary,
 }
 
 .buttonSecondary {
-  background: color-mix(in srgb, var(--color-purple) 50%, transparent);
+  background: color-mix(in srgb, var(--color-magenta) 25%, var(--color-charcoal));
   color: var(--color-beige);
 }
 
@@ -335,7 +335,7 @@ a.buttonSecondary,
   justify-content: space-between;
   gap: var(--space-md);
   padding: var(--space-sm) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 25%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-beige) 20%, transparent);
 }
 
 .shortlistItem:last-child {

@@ -1,0 +1,15 @@
+---
+description: Wave monorepo identity, surfaces, and cross-app conventions
+alwaysApply: true
+---
+
+# Wave (Wavelength) monorepo
+
+- **Product brand in the browser:** Wave. Packages/API may still say Wavelength.
+- **Surfaces:** `apps/api` Nest (:3000), `apps/web` Next (:3001), `apps/admin`, `apps/creator` + `apps/listener` Expo.
+- Prefer matching existing patterns in the touched app; do not invent a second design system.
+- Specs live under `docs/superpowers/specs/` — read the relevant one before large feature work.
+- Do not commit secrets (`.env`, `.env.local`). Keep keys in env files only.
+- Clerk: **web and API must use the same Clerk application** (`CLERK_SECRET_KEY` / publishable keys mirrored). Empty API Clerk keys → profile sync fails.
+- Payments default: `PAYMENT_PROVIDER=stub` until a real PSP is wired.
+- Prefer small, focused diffs. No drive-by refactors or unsolicited markdown docs.

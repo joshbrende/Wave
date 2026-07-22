@@ -1,0 +1,37 @@
+---
+description: Local Docker + API/web startup for Wave development
+alwaysApply: true
+---
+
+# Local development
+
+## Docker (required for API)
+
+Containers (already named in this repo):
+
+```bash
+docker start wavelength-pg wavelength-redis
+```
+
+- Postgres: `localhost:5432` → DB `wavelength` (see `DATABASE_URL`)
+- Redis: `localhost:6380` → `REDIS_URL=redis://localhost:6380`
+
+If Nest crashes with `Can't reach database server` or `ECONNREFUSED :6380`, start Docker first.
+
+## Processes
+
+```bash
+# API
+cd apps/api && npm run start:dev   # :3000
+
+# Web
+cd apps/web && npm run dev         # :3001
+```
+
+If `:3001` listens but pages hang/timeout, kill the hung Next process and restart `npm run dev` — Docker can be fine while web is stuck.
+
+## Env checklist
+
+- `apps/api/.env` — `DATABASE_URL`, `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`
+- `apps/web/.env.local` — same Clerk app + `NEXT_PUBLIC_API_URL=http://localhost:3000`
+- After changing API `.env`, **restart Nest** (watch does not always reload secrets).

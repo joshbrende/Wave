@@ -26,6 +26,14 @@ export type CommissionCampaign = {
   winner?: { id: string; displayName: string };
 };
 
+export type BoostCheckoutResponse = {
+  boostId: string;
+  checkoutUrl: string;
+  amountCents: number;
+  weightAdd: number;
+  status: string;
+};
+
 export function canShowWinner(campaign: Pick<CommissionCampaign, 'status' | 'winner'>) {
   return campaign.status === 'released' && Boolean(campaign.winner?.displayName);
 }
@@ -52,7 +60,7 @@ export function createCommissionApi(api: Api) {
         method: 'POST',
       }),
     createBoost: (campaignId: string, shortlistEntryId: string, amountCents: number) =>
-      api<CommissionCampaign>(`/v1/commission/campaigns/${encodeURIComponent(campaignId)}/boosts`, {
+      api<BoostCheckoutResponse>(`/v1/commission/campaigns/${encodeURIComponent(campaignId)}/boosts`, {
         body: JSON.stringify({ amountCents, shortlistEntryId }),
         method: 'POST',
       }),

@@ -14,12 +14,17 @@ describe('CommissioningService admin create and close', () => {
       findUnique: vi.fn(),
       update: vi.fn(),
     },
+    boost: {
+      findMany: vi.fn(),
+      update: vi.fn(),
+    },
   };
   const notifications = { publish: vi.fn() };
   const ledger = { recordAllocation: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    prisma.boost.findMany.mockResolvedValue([]);
   });
 
   it('opens a campaign, promotes published tracks, and emits commission.tba', async () => {
@@ -30,11 +35,7 @@ describe('CommissioningService admin create and close', () => {
     prisma.track.update.mockResolvedValue({});
     prisma.commissionCampaign.create.mockResolvedValue(buildCampaign());
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
+    const service = new CommissioningService(prisma as never, notifications as never, ledger as never, { createBoostCheckoutSession: vi.fn(), expireCheckoutSession: vi.fn(), refundPaymentIntent: vi.fn() } as never);
 
     const result = await service.createCampaign({
       trackId: 'track-1',
@@ -57,11 +58,7 @@ describe('CommissioningService admin create and close', () => {
   });
 
   it('rejects shortlists outside the 3 to 5 artist range', async () => {
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
+    const service = new CommissioningService(prisma as never, notifications as never, ledger as never, { createBoostCheckoutSession: vi.fn(), expireCheckoutSession: vi.fn(), refundPaymentIntent: vi.fn() } as never);
 
     await expect(
       service.createCampaign({
@@ -92,11 +89,7 @@ describe('CommissioningService admin create and close', () => {
       }),
     );
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
+    const service = new CommissioningService(prisma as never, notifications as never, ledger as never, { createBoostCheckoutSession: vi.fn(), expireCheckoutSession: vi.fn(), refundPaymentIntent: vi.fn() } as never);
 
     const adminResult = await service.closeCampaign('campaign-1');
     const publicResult = await service.getCampaign('campaign-1');

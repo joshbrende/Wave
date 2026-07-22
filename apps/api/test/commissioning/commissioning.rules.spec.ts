@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_BOOST_CENTS,
   MAX_BOOST_WEIGHT_PER_USER,
+  MIN_BOOST_CENTS,
   SUBSCRIBER_VOTE_WEIGHT,
+  assertBoostAmountCents,
+  boostStatusesCountingTowardCap,
   cappedBoostAdd,
-  computeTallies,
   nextDeclineIndex,
   pickWinnerEntryId,
   publicCampaignDto,
+  sumBoostWeightTowardCap,
   voteWeight,
 } from '../../src/commissioning/commissioning.rules';
 
@@ -22,6 +26,30 @@ describe('cappedBoostAdd', () => {
     expect(cappedBoostAdd(4, 2, MAX_BOOST_WEIGHT_PER_USER)).toBe(3);
     expect(cappedBoostAdd(10, 5, MAX_BOOST_WEIGHT_PER_USER)).toBe(0);
     expect(cappedBoostAdd(2, 0, MAX_BOOST_WEIGHT_PER_USER)).toBe(2);
+  });
+});
+
+describe('assertBoostAmountCents', () => {
+  it('rejects amounts below min and above max', () => {
+    expect(() => assertBoostAmountCents(50)).toThrow();
+    expect(() => assertBoostAmountCents(6000)).toThrow();
+    expect(assertBoostAmountCents(100)).toBe(100);
+    expect(MIN_BOOST_CENTS).toBe(100);
+    expect(MAX_BOOST_CENTS).toBe(5000);
+  });
+});
+
+describe('sumBoostWeightTowardCap', () => {
+  it('counts recorded and pending_payment toward cap, ignores canceled', () => {
+    expect(boostStatusesCountingTowardCap).toEqual(
+      expect.arrayContaining(['recorded', 'pending_payment']),
+    );
+    const used = sumBoostWeightTowardCap([
+      { weightAdd: 2, status: 'recorded' },
+      { weightAdd: 2, status: 'pending_payment' },
+      { weightAdd: 5, status: 'canceled' },
+    ]);
+    expect(used).toBe(4);
   });
 });
 

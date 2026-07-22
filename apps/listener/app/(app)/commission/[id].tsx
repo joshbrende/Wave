@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -20,7 +21,7 @@ import { useListenerApi } from '../../../src/api/listener';
 import { BrandHeader } from '../../../src/components/listener';
 import { tokens } from '../../../src/theme/tokens';
 
-const BOOST_STUB_AMOUNT_CENTS = 500;
+const BOOST_AMOUNT_CENTS = 500;
 
 export default function CommissionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -90,12 +91,12 @@ export default function CommissionDetailScreen() {
     }
 
     Alert.alert(
-      'Boost payment stub',
-      `Stripe checkout is not wired yet. This stub will record a $${(BOOST_STUB_AMOUNT_CENTS / 100).toFixed(0)} boost for ${artistName}.`,
+      'Boost this artist',
+      `Pay $${(BOOST_AMOUNT_CENTS / 100).toFixed(0)} to boost ${artistName}. Local builds use a payment stub (no real charge) until Paynow/Stripe is connected.`,
       [
         { style: 'cancel', text: 'Cancel' },
         {
-          text: 'Record boost',
+          text: 'Continue to checkout',
           onPress: () => void submitBoost(shortlistEntryId),
         },
       ],
@@ -111,15 +112,16 @@ export default function CommissionDetailScreen() {
     setMessage(null);
 
     try {
-      const updated = await commissionApi.createBoost(
+      const checkout = await commissionApi.createBoost(
         campaignId,
         shortlistEntryId,
-        BOOST_STUB_AMOUNT_CENTS,
+        BOOST_AMOUNT_CENTS,
       );
-      setCampaign(updated);
-      setMessage('Boost recorded (payment stub).');
+      await WebBrowser.openBrowserAsync(checkout.checkoutUrl);
+      await loadCampaign();
+      setMessage('If you completed payment, your boost will appear after Stripe confirms.');
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Could not record boost.');
+      setMessage(err instanceof Error ? err.message : 'Could not start boost checkout.');
     } finally {
       setActingEntryId(null);
     }

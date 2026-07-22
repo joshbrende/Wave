@@ -15,15 +15,43 @@ describe('CommissioningService public vote and boost', () => {
     },
     boost: {
       create: vi.fn(),
+      update: vi.fn(),
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
     },
   };
   const notifications = { publish: vi.fn() };
   const ledger = { recordAllocation: vi.fn() };
+  const stripe = {
+    createBoostCheckoutSession: vi.fn(),
+    expireCheckoutSession: vi.fn(),
+    refundPaymentIntent: vi.fn(),
+  };
+
+  function service() {
+    return new CommissioningService(
+      prisma as never,
+      notifications as never,
+      ledger as never,
+      stripe as never,
+    );
+  }
 
   beforeEach(() => {
     vi.clearAllMocks();
     prisma.commissionCampaign.findUnique.mockResolvedValue(buildCampaign());
     prisma.commissionCampaign.findMany.mockResolvedValue([buildCampaign()]);
+    prisma.boost.create.mockResolvedValue({
+      id: 'boost-new',
+      amountCents: 300,
+      weightAdd: 1,
+      status: 'pending_payment',
+    });
+    prisma.boost.update.mockResolvedValue({});
+    stripe.createBoostCheckoutSession.mockResolvedValue({
+      id: 'cs_test',
+      url: 'https://checkout.stripe.com/test',
+    });
   });
 
   it('lists active campaigns without leaking winner fields', async () => {
@@ -34,13 +62,7 @@ describe('CommissioningService public vote and boost', () => {
       }),
     ]);
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
-
-    const campaigns = await service.listActiveCampaigns();
+    const campaigns = await service().listActiveCampaigns();
     expect(campaigns[0]).not.toHaveProperty('winnerShortlistId');
     expect(campaigns[0]?.winner).toBeUndefined();
   });
@@ -56,13 +78,7 @@ describe('CommissioningService public vote and boost', () => {
         }),
       );
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
-
-    await service.castVote('campaign-1', { id: 'user-1', roles: ['SUBSCRIBER'] }, 'entry-a');
+    await service().castVote('campaign-1', { id: 'user-1', roles: ['SUBSCRIBER'] }, 'entry-a');
 
     expect(prisma.vote.create).toHaveBeenCalledWith({
       data: {
@@ -77,48 +93,54 @@ describe('CommissioningService public vote and boost', () => {
   it('rejects duplicate votes', async () => {
     prisma.vote.findUnique.mockResolvedValue({ id: 'vote-1' });
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
-
     await expect(
-      service.castVote('campaign-1', { id: 'user-1', roles: ['LISTENER'] }, 'entry-a'),
+      service().castVote('campaign-1', { id: 'user-1', roles: ['LISTENER'] }, 'entry-a'),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('caps boost weight per user per campaign', async () => {
-    prisma.commissionCampaign.findUnique
-      .mockResolvedValueOnce(
-        buildCampaign({
-          boosts: [
-            {
-              id: 'boost-1',
-              userId: 'user-1',
-              shortlistEntryId: 'entry-a',
-              amountCents: 400,
-              weightAdd: 4,
-              status: 'recorded',
-            },
-          ],
-        }),
-      )
-      .mockResolvedValueOnce(buildCampaign());
-
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
+  it('creates a pending Checkout boost and caps residual weight', async () => {
+    prisma.commissionCampaign.findUnique.mockResolvedValueOnce(
+      buildCampaign({
+        boosts: [
+          {
+            id: 'boost-1',
+            userId: 'user-1',
+            shortlistEntryId: 'entry-a',
+            amountCents: 400,
+            weightAdd: 4,
+            status: 'recorded',
+          },
+        ],
+      }),
     );
+    prisma.boost.create.mockResolvedValue({
+      id: 'boost-new',
+      amountCents: 300,
+      weightAdd: 1,
+      status: 'pending_payment',
+    });
 
-    await service.createBoost('campaign-1', { id: 'user-1', roles: ['LISTENER'] }, 'entry-b', 300);
+    const result = await service().createBoost(
+      'campaign-1',
+      { id: 'user-1', roles: ['LISTENER'] },
+      'entry-b',
+      300,
+    );
 
     expect(prisma.boost.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         weightAdd: 1,
         amountCents: 300,
+        status: 'pending_payment',
       }),
+    });
+    expect(stripe.createBoostCheckoutSession).toHaveBeenCalled();
+    expect(result).toEqual({
+      boostId: 'boost-new',
+      checkoutUrl: 'https://checkout.stripe.com/test',
+      amountCents: 300,
+      weightAdd: 1,
+      status: 'pending_payment',
     });
 
     prisma.commissionCampaign.findUnique.mockResolvedValue(
@@ -137,7 +159,28 @@ describe('CommissioningService public vote and boost', () => {
     );
 
     await expect(
-      service.createBoost('campaign-1', { id: 'user-1', roles: ['LISTENER'] }, 'entry-b', 200),
+      service().createBoost('campaign-1', { id: 'user-1', roles: ['LISTENER'] }, 'entry-b', 200),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('counts pending_payment toward the boost cap', async () => {
+    prisma.commissionCampaign.findUnique.mockResolvedValue(
+      buildCampaign({
+        boosts: [
+          {
+            id: 'boost-1',
+            userId: 'user-1',
+            shortlistEntryId: 'entry-a',
+            amountCents: 500,
+            weightAdd: 5,
+            status: 'pending_payment',
+          },
+        ],
+      }),
+    );
+
+    await expect(
+      service().createBoost('campaign-1', { id: 'user-1', roles: ['LISTENER'] }, 'entry-b', 200),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

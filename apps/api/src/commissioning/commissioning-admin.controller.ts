@@ -127,6 +127,53 @@ export class CommissioningAdminController {
     return this.commissioning.declineWinner(id);
   }
 
+  @Post('campaigns/:id/start-production')
+  @Roles(Role.ADMIN)
+  startProduction(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    requireUserId(user);
+    return this.commissioning.startProduction(id);
+  }
+
+  @Post('campaigns/:id/void')
+  @Roles(Role.ADMIN)
+  voidCampaign(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    requireUserId(user);
+    return this.commissioning.voidCampaign(id);
+  }
+
+  @Post('campaigns/:id/shortlist/:entryId/invite')
+  @Roles(Role.ADMIN)
+  markInvited(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+  ) {
+    requireUserId(user);
+    return this.commissioning.markShortlistInvited(id, entryId);
+  }
+
+  @Post('campaigns/:id/shortlist/:entryId/pre-commit')
+  @Roles(Role.ADMIN)
+  setPreCommitted(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+    @Body() body: { preCommitted?: boolean },
+  ) {
+    requireUserId(user);
+    return this.commissioning.setShortlistPreCommitted(
+      id,
+      entryId,
+      body.preCommitted !== false,
+    );
+  }
+
   @Post('campaigns/:id/release')
   @Roles(Role.ADMIN)
   releaseCampaign(

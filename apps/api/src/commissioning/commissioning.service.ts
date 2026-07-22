@@ -1,21 +1,26 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Role, TrackStatus } from '@prisma/client';
 import { PayoutLedgerService } from '../billing/payout-ledger.service';
+import { PAYMENT_PORT, type PaymentPort } from '../billing/payment.port';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CampaignRecord,
-  MAX_BOOST_WEIGHT_PER_USER,
+  assertBoostAmountCents,
   boostWeightFromAmount,
   cappedBoostAdd,
   nextDeclineIndex,
   pickWinnerEntryId,
   publicCampaignDto,
+  sumBoostWeightTowardCap,
   voteWeight,
 } from './commissioning.rules';
 
@@ -43,10 +48,13 @@ const CAMPAIGN_INCLUDE = {
 
 @Injectable()
 export class CommissioningService {
+  private readonly logger = new Logger(CommissioningService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly ledger: PayoutLedgerService,
+    @Inject(PAYMENT_PORT) private readonly payments: PaymentPort,
   ) {}
 
   async createCampaign(input: {
@@ -111,10 +119,13 @@ export class CommissioningService {
       throw new BadRequestException('Campaign is not open for voting');
     }
 
+    await this.cancelPendingBoosts(campaignId);
+
+    const refreshed = await this.requireCampaign(campaignId);
     const winnerShortlistId = pickWinnerEntryId(
-      campaign.shortlist,
-      campaign.votes,
-      campaign.boosts,
+      refreshed.shortlist,
+      refreshed.votes,
+      refreshed.boosts,
     );
 
     if (!winnerShortlistId) {
@@ -135,7 +146,11 @@ export class CommissioningService {
 
   async listActiveCampaigns() {
     const campaigns = await this.prisma.commissionCampaign.findMany({
-      where: { status: 'voting_open' },
+      where: {
+        status: {
+          in: ['voting_open', 'artist_confirmed', 'in_production', 'released'],
+        },
+      },
       include: CAMPAIGN_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
@@ -212,8 +227,12 @@ export class CommissioningService {
     shortlistEntryId: string,
     amountCents: number,
   ) {
-    if (amountCents <= 0) {
-      throw new BadRequestException('Boost amount must be positive');
+    try {
+      assertBoostAmountCents(amountCents);
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'Invalid boost amount',
+      );
     }
 
     const campaign = await this.requireCampaign(campaignId);
@@ -228,27 +247,74 @@ export class CommissioningService {
     }
 
     const requestedWeight = boostWeightFromAmount(amountCents);
-    const alreadyUsed = campaign.boosts
-      .filter((boost) => boost.userId === user.id && boost.status === 'recorded')
-      .reduce((sum, boost) => sum + boost.weightAdd, 0);
+    const alreadyUsed = sumBoostWeightTowardCap(
+      campaign.boosts.filter((boost) => boost.userId === user.id),
+    );
     const weightAdd = cappedBoostAdd(requestedWeight, alreadyUsed);
 
     if (weightAdd <= 0) {
       throw new BadRequestException('Boost cap reached for this campaign');
     }
 
-    await this.prisma.boost.create({
+    const boost = await this.prisma.boost.create({
       data: {
         campaignId,
         userId: user.id,
         shortlistEntryId,
         amountCents,
         weightAdd,
-        status: 'recorded',
+        status: 'pending_payment',
       },
     });
 
-    return this.getCampaign(campaignId);
+    const session = await this.payments.createBoostCheckoutSession({
+      boostId: boost.id,
+      campaignId,
+      userId: user.id,
+      shortlistEntryId,
+      amountCents,
+      successUrl: buildBoostReturnUrl(
+        process.env.STRIPE_SUCCESS_URL,
+        'http://localhost:3001/boosts/success',
+        { boostId: boost.id, campaignId },
+      ),
+      cancelUrl: buildBoostReturnUrl(
+        process.env.STRIPE_CANCEL_URL,
+        'http://localhost:3001/boosts/cancel',
+        { boostId: boost.id, campaignId },
+      ),
+    });
+
+    await this.prisma.boost.update({
+      where: { id: boost.id },
+      data: { stripeCheckoutSessionId: session.id },
+    });
+
+    return {
+      boostId: boost.id,
+      checkoutUrl: session.url,
+      amountCents,
+      weightAdd,
+      status: 'pending_payment' as const,
+    };
+  }
+
+  async getBoostForUser(boostId: string, userId: string) {
+    const boost = await this.prisma.boost.findUnique({ where: { id: boostId } });
+    if (!boost) {
+      throw new NotFoundException('Boost not found');
+    }
+
+    if (boost.userId !== userId) {
+      throw new ForbiddenException();
+    }
+
+    return {
+      id: boost.id,
+      status: boost.status,
+      campaignId: boost.campaignId,
+      amountCents: boost.amountCents,
+    };
   }
 
   async declineWinner(campaignId: string) {
@@ -270,15 +336,7 @@ export class CommissioningService {
     );
 
     if (nextIndex === 'voided') {
-      await this.prisma.boost.updateMany({
-        where: {
-          campaignId,
-          status: 'recorded',
-        },
-        data: {
-          status: 'refunded',
-        },
-      });
+      await this.settleBoostsOnVoid(campaignId);
 
       const voided = await this.prisma.commissionCampaign.update({
         where: { id: campaignId },
@@ -300,15 +358,7 @@ export class CommissioningService {
     );
 
     if (!nextWinnerId) {
-      await this.prisma.boost.updateMany({
-        where: {
-          campaignId,
-          status: 'recorded',
-        },
-        data: {
-          status: 'refunded',
-        },
-      });
+      await this.settleBoostsOnVoid(campaignId);
 
       const voided = await this.prisma.commissionCampaign.update({
         where: { id: campaignId },
@@ -335,13 +385,92 @@ export class CommissioningService {
     return this.toAdminDto(updated);
   }
 
+  async markShortlistInvited(campaignId: string, shortlistEntryId: string) {
+    const campaign = await this.requireCampaign(campaignId);
+    const entry = campaign.shortlist.find((item) => item.id === shortlistEntryId);
+    if (!entry) {
+      throw new NotFoundException('Shortlist entry not found');
+    }
+
+    await this.prisma.artistShortlistEntry.update({
+      where: { id: shortlistEntryId },
+      data: { invitedAt: new Date() },
+    });
+
+    return this.getAdminCampaign(campaignId);
+  }
+
+  async setShortlistPreCommitted(
+    campaignId: string,
+    shortlistEntryId: string,
+    preCommitted: boolean,
+  ) {
+    const campaign = await this.requireCampaign(campaignId);
+    const entry = campaign.shortlist.find((item) => item.id === shortlistEntryId);
+    if (!entry) {
+      throw new NotFoundException('Shortlist entry not found');
+    }
+
+    await this.prisma.artistShortlistEntry.update({
+      where: { id: shortlistEntryId },
+      data: { preCommitted },
+    });
+
+    return this.getAdminCampaign(campaignId);
+  }
+
+  async startProduction(campaignId: string) {
+    const campaign = await this.requireCampaign(campaignId);
+
+    if (campaign.status !== 'artist_confirmed' || !campaign.winnerShortlistId) {
+      throw new BadRequestException('Campaign must have a confirmed winner');
+    }
+
+    const updated = await this.prisma.commissionCampaign.update({
+      where: { id: campaignId },
+      data: { status: 'in_production' },
+      include: CAMPAIGN_INCLUDE,
+    });
+
+    await this.prisma.track.update({
+      where: { id: campaign.trackId },
+      data: { status: TrackStatus.COMMISSIONED },
+    });
+
+    return this.toAdminDto(updated);
+  }
+
+  async voidCampaign(campaignId: string) {
+    const campaign = await this.requireCampaign(campaignId);
+
+    if (campaign.status === 'released' || campaign.status === 'voided') {
+      throw new BadRequestException('Campaign cannot be voided from this status');
+    }
+
+    await this.settleBoostsOnVoid(campaignId);
+
+    const voided = await this.prisma.commissionCampaign.update({
+      where: { id: campaignId },
+      data: {
+        status: 'voided',
+        winnerShortlistId: null,
+      },
+      include: CAMPAIGN_INCLUDE,
+    });
+
+    return this.toAdminDto(voided);
+  }
+
   async releaseCampaign(
     campaignId: string,
     input: { releaseTitle: string; objectKey?: string },
   ) {
     const campaign = await this.requireCampaign(campaignId);
 
-    if (campaign.status !== 'artist_confirmed' || !campaign.winnerShortlistId) {
+    if (
+      !['artist_confirmed', 'in_production'].includes(campaign.status) ||
+      !campaign.winnerShortlistId
+    ) {
       throw new BadRequestException('Campaign is not ready for release');
     }
 
@@ -415,6 +544,74 @@ export class CommissioningService {
     }
   }
 
+  private async cancelPendingBoosts(campaignId: string) {
+    const pending = await this.prisma.boost.findMany({
+      where: { campaignId, status: 'pending_payment' },
+    });
+
+    for (const boost of pending) {
+      if (boost.stripeCheckoutSessionId) {
+        try {
+          await this.payments.expireCheckoutSession(boost.stripeCheckoutSessionId);
+        } catch (error) {
+          this.logger.warn(
+            `Failed to expire checkout ${boost.stripeCheckoutSessionId}: ${
+              error instanceof Error ? error.message : 'unknown'
+            }`,
+          );
+        }
+      }
+
+      await this.prisma.boost.update({
+        where: { id: boost.id },
+        data: { status: 'canceled' },
+      });
+    }
+  }
+
+  private async settleBoostsOnVoid(campaignId: string) {
+    await this.cancelPendingBoosts(campaignId);
+
+    const recorded = await this.prisma.boost.findMany({
+      where: { campaignId, status: 'recorded' },
+    });
+
+    for (const boost of recorded) {
+      await this.prisma.boost.update({
+        where: { id: boost.id },
+        data: { status: 'refund_pending' },
+      });
+
+      if (!boost.stripePaymentIntentId) {
+        this.logger.warn(
+          `Boost ${boost.id} has no payment intent; marking refunded without Stripe`,
+        );
+        await this.prisma.boost.update({
+          where: { id: boost.id },
+          data: { status: 'refunded' },
+        });
+        continue;
+      }
+
+      try {
+        const refund = await this.payments.refundPaymentIntent(boost.stripePaymentIntentId);
+        await this.prisma.boost.update({
+          where: { id: boost.id },
+          data: {
+            status: 'refunded',
+            stripeRefundId: refund.id,
+          },
+        });
+      } catch (error) {
+        this.logger.error(
+          `Refund failed for boost ${boost.id}: ${
+            error instanceof Error ? error.message : 'unknown'
+          }`,
+        );
+      }
+    }
+  }
+
   private async requireCampaign(campaignId: string) {
     const campaign = await this.prisma.commissionCampaign.findUnique({
       where: { id: campaignId },
@@ -452,4 +649,21 @@ export class CommissioningService {
 
     return dto;
   }
+}
+
+/** Prefer WEB_APP path; strip legacy `?boostId=` env prefixes and attach campaignId + boostId. */
+export function buildBoostReturnUrl(
+  envUrl: string | undefined,
+  defaultPath: string,
+  query: { boostId: string; campaignId: string },
+) {
+  const raw = envUrl?.trim();
+  let base = defaultPath;
+  if (raw) {
+    base = raw.replace(/[?&]boostId=$/i, '').replace(/\?$/, '');
+  }
+  const url = new URL(base);
+  url.searchParams.set('campaignId', query.campaignId);
+  url.searchParams.set('boostId', query.boostId);
+  return url.toString();
 }

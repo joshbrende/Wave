@@ -18,6 +18,8 @@ describe('CommissioningService decline and release', () => {
     },
     boost: {
       updateMany: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
     },
     release: {
       create: vi.fn(),
@@ -26,9 +28,17 @@ describe('CommissioningService decline and release', () => {
   };
   const notifications = { publish: vi.fn() };
   const ledger = { recordAllocation: vi.fn() };
+  const stripe = {
+    createBoostCheckoutSession: vi.fn(),
+    expireCheckoutSession: vi.fn(),
+    refundPaymentIntent: vi.fn(),
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    prisma.boost.findMany.mockResolvedValue([]);
+    prisma.boost.update.mockResolvedValue({});
+    stripe.refundPaymentIntent.mockResolvedValue({ id: 're_test' });
   });
 
   it('cascades to the next vote winner when the confirmed artist declines', async () => {
@@ -73,6 +83,7 @@ describe('CommissioningService decline and release', () => {
       prisma as never,
       notifications as never,
       ledger as never,
+      stripe as never,
     );
 
     const result = await service.declineWinner('campaign-1');
@@ -121,7 +132,17 @@ describe('CommissioningService decline and release', () => {
         }),
       );
     prisma.artistShortlistEntry.update.mockResolvedValue({});
-    prisma.boost.updateMany.mockResolvedValue({ count: 1 });
+    prisma.boost.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          id: 'boost-1',
+          campaignId: 'campaign-1',
+          status: 'recorded',
+          stripePaymentIntentId: 'pi_test',
+          stripeCheckoutSessionId: null,
+        },
+      ]);
     prisma.commissionCampaign.update.mockResolvedValue(
       buildCampaign({
         status: 'voided',
@@ -134,14 +155,18 @@ describe('CommissioningService decline and release', () => {
       prisma as never,
       notifications as never,
       ledger as never,
+      stripe as never,
     );
 
     const result = await service.declineWinner('campaign-1');
     expect(result.status).toBe('voided');
-    expect(prisma.boost.updateMany).toHaveBeenCalledWith({
-      where: { campaignId: 'campaign-1', status: 'recorded' },
-      data: { status: 'refunded' },
-    });
+    expect(stripe.refundPaymentIntent).toHaveBeenCalledWith('pi_test');
+    expect(prisma.boost.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'boost-1' },
+        data: expect.objectContaining({ status: 'refunded', stripeRefundId: 're_test' }),
+      }),
+    );
   });
 
   it('creates a commissioned release, reveals the winner, and records ledger lines', async () => {
@@ -192,11 +217,7 @@ describe('CommissioningService decline and release', () => {
     );
     ledger.recordAllocation.mockResolvedValue([]);
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
+    const service = new CommissioningService(prisma as never, notifications as never, ledger as never, { createBoostCheckoutSession: vi.fn(), expireCheckoutSession: vi.fn(), refundPaymentIntent: vi.fn() } as never);
 
     const result = await service.releaseCampaign('campaign-1', {
       releaseTitle: 'Commission Drop',
@@ -225,11 +246,7 @@ describe('CommissioningService decline and release', () => {
   it('throws when releasing a campaign that is not artist confirmed', async () => {
     prisma.commissionCampaign.findUnique.mockResolvedValue(buildCampaign());
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
+    const service = new CommissioningService(prisma as never, notifications as never, ledger as never, { createBoostCheckoutSession: vi.fn(), expireCheckoutSession: vi.fn(), refundPaymentIntent: vi.fn() } as never);
 
     await expect(
       service.releaseCampaign('campaign-1', { releaseTitle: 'Too early' }),
@@ -239,11 +256,7 @@ describe('CommissioningService decline and release', () => {
   it('throws when a campaign cannot be found', async () => {
     prisma.commissionCampaign.findUnique.mockResolvedValue(null);
 
-    const service = new CommissioningService(
-      prisma as never,
-      notifications as never,
-      ledger as never,
-    );
+    const service = new CommissioningService(prisma as never, notifications as never, ledger as never, { createBoostCheckoutSession: vi.fn(), expireCheckoutSession: vi.fn(), refundPaymentIntent: vi.fn() } as never);
 
     await expect(service.getCampaign('missing')).rejects.toBeInstanceOf(NotFoundException);
   });

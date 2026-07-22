@@ -33,12 +33,11 @@ export class CreateBoostDto {
 
   @Type(() => Number)
   @IsInt()
-  @Min(1)
+  @Min(100)
   amountCents!: number;
 }
 
 @Controller('commission/campaigns')
-@UseGuards(ClerkAuthGuard, RateLimitGuard)
 export class CommissioningPublicController {
   constructor(private readonly commissioning: CommissioningService) {}
 
@@ -53,6 +52,7 @@ export class CommissioningPublicController {
   }
 
   @Post(':id/votes')
+  @UseGuards(ClerkAuthGuard, RateLimitGuard)
   @RateLimit({ limit: 10, windowSec: 60, keyPrefix: 'commission:vote' })
   castVote(
     @CurrentUser() user: CurrentUserPayload | undefined,
@@ -63,6 +63,7 @@ export class CommissioningPublicController {
   }
 
   @Post(':id/boosts')
+  @UseGuards(ClerkAuthGuard, RateLimitGuard)
   @RateLimit({ limit: 10, windowSec: 60, keyPrefix: 'commission:boost' })
   createBoost(
     @CurrentUser() user: CurrentUserPayload | undefined,

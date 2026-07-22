@@ -19,7 +19,7 @@ describe('createCommissionApi', () => {
     expect(api).toHaveBeenNthCalledWith(2, '/v1/commission/campaigns/campaign-1');
   });
 
-  test('casts votes and records boost stubs', async () => {
+  test('casts votes and starts boost Checkout', async () => {
     api.mockResolvedValue({});
     const commissionApi = createCommissionApi(api);
 

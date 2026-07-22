@@ -1,6 +1,9 @@
 export const DEFAULT_VOTE_WEIGHT = 1;
 export const SUBSCRIBER_VOTE_WEIGHT = 3;
 export const MAX_BOOST_WEIGHT_PER_USER = 5;
+export const MIN_BOOST_CENTS = 100;
+export const MAX_BOOST_CENTS = 5000;
+export const boostStatusesCountingTowardCap = ['recorded', 'pending_payment'] as const;
 
 export type ShortlistEntryRecord = {
   id: string;
@@ -8,6 +11,7 @@ export type ShortlistEntryRecord = {
   sortOrder: number;
   preCommitted: boolean;
   declined: boolean;
+  invitedAt?: Date | null;
 };
 
 export type VoteRecord = {
@@ -53,12 +57,34 @@ export function voteWeight(isSubscriber: boolean): number {
   return isSubscriber ? SUBSCRIBER_VOTE_WEIGHT : DEFAULT_VOTE_WEIGHT;
 }
 
+export function assertBoostAmountCents(amountCents: number): number {
+  if (!Number.isInteger(amountCents) || amountCents < MIN_BOOST_CENTS) {
+    throw new Error(`Boost amount must be at least ${MIN_BOOST_CENTS} cents`);
+  }
+
+  if (amountCents > MAX_BOOST_CENTS) {
+    throw new Error(`Boost amount must be at most ${MAX_BOOST_CENTS} cents`);
+  }
+
+  return amountCents;
+}
+
 export function boostWeightFromAmount(amountCents: number): number {
   if (amountCents <= 0) {
     return 0;
   }
 
   return Math.max(1, Math.floor(amountCents / 100));
+}
+
+export function sumBoostWeightTowardCap(
+  boosts: Array<{ weightAdd: number; status: string }>,
+): number {
+  return boosts
+    .filter((boost) =>
+      (boostStatusesCountingTowardCap as readonly string[]).includes(boost.status),
+    )
+    .reduce((sum, boost) => sum + boost.weightAdd, 0);
 }
 
 export function cappedBoostAdd(
@@ -155,6 +181,7 @@ export function publicCampaignDto(
       sortOrder: entry.sortOrder,
       preCommitted: entry.preCommitted,
       declined: entry.declined,
+      invitedAt: entry.invitedAt ?? null,
     })),
     tallies,
   };

@@ -5,8 +5,8 @@ import { IdentityModule } from '../identity/identity.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TrustModule } from '../trust/trust.module';
-import { TrustModule } from '../trust/trust.module';
 import { CommissioningAdminController } from './commissioning-admin.controller';
+import { CommissionBoostController } from './commission-boost.controller';
 import { CommissioningPublicController } from './commissioning-public.controller';
 import { CommissioningService } from './commissioning.service';
 
@@ -18,7 +18,11 @@ import { CommissioningService } from './commissioning.service';
     IdentityModule,
     TrustModule,
   ],
-  controllers: [CommissioningAdminController, CommissioningPublicController],
+  controllers: [
+    CommissioningAdminController,
+    CommissioningPublicController,
+    CommissionBoostController,
+  ],
   providers: [CommissioningService, RolesGuard],
   exports: [CommissioningService],
 })

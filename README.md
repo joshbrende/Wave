@@ -49,6 +49,9 @@ CLERK_SECRET_KEY="sk_test_..."
 CLERK_PUBLISHABLE_KEY="pk_test_..."
 EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
 
+# Optional: grant ADMIN on seed (Clerk user id from dashboard)
+# SEED_ADMIN_CLERK_USER_ID="user_..."
+
 # Local API-only auth escape hatch (never production)
 # DEV_AUTH_TOKEN="wave-dev-token"
 

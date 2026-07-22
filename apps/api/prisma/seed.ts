@@ -1,6 +1,7 @@
 import { OutputClass, PrismaClient, TrackStatus } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { DEFAULT_SPLITS } from '../src/billing/split-table.service';
+import { GENRE_CATALOG } from './genre-catalog';
 
 const prisma = new PrismaClient();
 
@@ -27,12 +28,6 @@ const generationPlatforms: Array<{
   { slug: 'mcp-music-studio', name: 'MCP Music Studio', defaultOutputClass: OutputClass.OPEN_SOURCE, sortOrder: 31 },
   { slug: 'wave-seed', name: 'Wave Seed', defaultOutputClass: OutputClass.OPEN_SOURCE, sortOrder: 32 },
   { slug: 'wave-draft', name: 'Draft', defaultOutputClass: OutputClass.OPEN_SOURCE, sortOrder: 999 },
-];
-const categories = [
-  { slug: 'synth-pop', name: 'Synth Pop', source: 'seed' },
-  { slug: 'synth-fiction', name: 'Synth Fiction', source: 'seed' },
-  { slug: 'vocal-forge', name: 'Vocal Forge', source: 'seed' },
-  { slug: 'neon-soul', name: 'Neon Soul', source: 'seed' },
 ];
 
 const demoTracks = [
@@ -80,11 +75,27 @@ async function main() {
     where: { slug: 'wave-seed' },
   });
 
-  await Promise.all(    categories.map((category) =>
+  await Promise.all(
+    GENRE_CATALOG.map((category) =>
       prisma.category.upsert({
         where: { slug: category.slug },
-        update: { name: category.name, source: category.source },
-        create: category,
+        update: {
+          name: category.name,
+          source: category.source,
+          groupSlug: category.groupSlug,
+          groupName: category.groupName,
+          groupSort: category.groupSort,
+          sortOrder: category.sortOrder,
+        },
+        create: {
+          slug: category.slug,
+          name: category.name,
+          source: category.source,
+          groupSlug: category.groupSlug,
+          groupName: category.groupName,
+          groupSort: category.groupSort,
+          sortOrder: category.sortOrder,
+        },
       }),
     ),
   );
@@ -381,7 +392,25 @@ async function main() {
       partnerExternalId: 'demo-unclaimed-01',
       creatorId: null,
       objectKey: 'demo/demo-unclaimed-01',
-    },  });
+    },
+  });
+
+  const adminClerkId = process.env.SEED_ADMIN_CLERK_USER_ID?.trim();
+  if (adminClerkId) {
+    await prisma.user.upsert({
+      where: { clerkUserId: adminClerkId },
+      update: {
+        roles: ['ADMIN', 'LISTENER', 'CREATOR'],
+      },
+      create: {
+        clerkUserId: adminClerkId,
+        displayName: 'Wave Admin',
+        email: `${adminClerkId.replace(/[^a-zA-Z0-9_-]/g, '_')}@admin.wavelength.local`,
+        roles: ['ADMIN', 'LISTENER', 'CREATOR'],
+      },
+    });
+    console.log(`Seeded ADMIN role for clerkUserId=${adminClerkId}`);
+  }
 }
 
 main()

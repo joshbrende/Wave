@@ -57,6 +57,82 @@
   color: var(--color-magenta);
 }
 
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+}
+
+.dashboardPrimary,
+.dashboardSidebar {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.panelHeader .panelTitle {
+  margin-bottom: var(--space-xs);
+}
+
+.textLink {
+  color: var(--color-orange);
+  font-size: 0.85rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.textLink:hover {
+  color: var(--color-yellow);
+}
+
+.compactList {
+  display: grid;
+  gap: var(--space-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.compactListItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-purple) 25%, transparent);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.compactListItem:last-child {
+  border-bottom: none;
+}
+
+.compactListItem > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.compactListItem strong {
+  color: var(--color-beige);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactListItem span {
+  text-align: right;
+}
+
 .tableWrap {
   overflow-x: auto;
   border: 1px solid color-mix(in srgb, var(--color-purple) 60%, transparent);
@@ -124,6 +200,14 @@
 .field {
   display: grid;
   gap: var(--space-xs);
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-muted);
+  font-size: 0.85rem;
 }
 
 .label {
@@ -268,4 +352,16 @@ a.buttonSecondary,
   color: var(--color-muted);
   font-size: 0.85rem;
   margin: 0;
+}
+
+@media (max-width: 900px) {
+  .dashboardGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .panelHeader {
+    flex-direction: column;
+  }
 }

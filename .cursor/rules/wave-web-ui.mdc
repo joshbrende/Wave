@@ -1,0 +1,34 @@
+---
+description: Wave web UI — solid colors, shadcn, brand, theme
+globs: apps/web/**/*.{tsx,css}
+alwaysApply: false
+---
+
+# Wave web UI
+
+## Brand & color
+
+- Primary purple: `#B026FF` (light) / slightly brighter in dark via CSS vars.
+- Fonts: **Space Grotesk** (display / headings), **DM Sans** (body) — already loaded in `app/layout.tsx`.
+- **Solid colors only** on product surfaces (profile, studio, banners, titles). No CSS gradients (`bg-gradient-*`, `wave-gradient-text`, blur orbs as decoration).
+- Landing brand discs: use separate solid purple circles (`WaveBrandRings` or the inline landing discs). Do **not** nest the light ring inside the dark disc; keep the original offset two-disc composition.
+- Cover art placeholders: solid `coverColor(id)` or `PUBLIC_ASSETS` under `public/covers/` — see `wave-images` rule and `src/lib/media-assets.ts`.
+
+## Components
+
+- Prefer **shadcn** from `apps/web/components/ui/` (`Button`, `Card`, `Tabs`, `Avatar`, `Alert`, `Label`, `Input`, `Badge`, `Separator`).
+- Add new UI via shadcn patterns + Radix; do not invent one-off card/tab systems.
+- Use `ThemeToggle` (`next-themes`) in shells/headers; default theme is dark with system support.
+- Clerk appearance: `src/lib/clerk-appearance.ts` + `@clerk/ui` shadcn theme.
+
+## Layout shells
+
+- Listener: `AppShell` (dark sidebar, player footer).
+- Creator: `CreatorShell` under `app/(creator)/`.
+- Auth: `AuthChrome` + `/terms` + `/privacy` consent links on sign-in/up.
+- Profile: shadcn `Tabs` + solid banner (`bg-[#0a0a0a]` + `WaveBrandRings size="banner"`).
+
+## Copy / creator UX
+
+- Creator “day job” placeholders: everyday jobs (e.g. carpenter, accountant, teacher) — not music-industry roles.
+- User-facing errors: friendly titles; hide Nest/Docker details behind “Show technical details”.

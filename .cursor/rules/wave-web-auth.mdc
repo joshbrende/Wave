@@ -1,0 +1,31 @@
+---
+description: Wave web auth, profile, roles, and Nest proxy patterns
+globs: apps/web/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Wave web auth & data
+
+## Clerk
+
+- Pages: `/sign-in`, `/sign-up` (path routing + `AuthChrome`).
+- Sign-up → `/profile?welcome=1`; sign-in → `/discover`.
+- Middleware: `proxy.ts` — public catalog + legal + auth; protect library/profile/creator.
+- Legal: `/terms`, `/privacy` must stay public and linked from auth chrome + sign-up consent.
+
+## Hybrid API access
+
+- Public GETs (catalog/charts/commission list): browser → `NEXT_PUBLIC_API_URL`.
+- Authenticated: Next server / Route Handlers → `src/lib/server-api.ts` with Clerk `getToken()`.
+- Proxies under `app/api/**` return JSON errors (not HTML redirects) for signed-out clients where listed in `proxy.ts`.
+
+## Profile & roles
+
+- Roles helpers: `src/lib/roles.ts` + `RoleBadge`.
+- Creator activate: `POST /api/me/creator-profile` → Nest `POST /v1/me/creator-profile` (adds `CREATOR`).
+- Profile tab deep-link: `/profile?tab=creator` (not bare `#creator` alone).
+- When API is down: still show Clerk identity; use `SyncStatusBanner` + retry — never raw `fetch failed`.
+
+## Images
+
+- Allow Clerk avatars in `next.config.ts` (`img.clerk.com`, `images.clerk.dev`).

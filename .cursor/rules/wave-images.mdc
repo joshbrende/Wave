@@ -1,0 +1,56 @@
+---
+description: Wave image/media storage, sizes, and quality conventions
+globs: apps/web/**/*.{ts,tsx}; apps/api/src/media/**/*.ts
+alwaysApply: false
+---
+
+# Wave images & media
+
+## Where things live
+
+| Kind | Local (web) | Production (R2) |
+|------|-------------|-----------------|
+| Brand logos | `apps/web/public/brand/` | Same CDN or keep static in web |
+| Track covers | Picsum demo (`picsumCoverUrl`) or `public/covers/` SVG fallback | `covers/{trackId}/cover-{1200\|600\|300}.webp` |
+| User avatars | Clerk (`img.clerk.com`) or `public/avatars/` placeholder | Optional Wave copy: `avatars/{userId}/avatar-256.webp` |
+| Partner studio art | `public/studios/` | `studios/{slug}/banner-800x400.webp` |
+| Demo audio | `public/demo/` | Not for prod masters |
+| Track audio | — | `Track.objectKey` (prefer `audio/{trackId}/…`) |
+
+Until covers exist in the API/R2, UI uses **Lorem Picsum** seeded by `trackId` (`picsumCoverUrl` in `media-assets.ts`). Falls back to local SVG placeholders if Picsum fails. Never invent gradient album art.
+
+Constants: `apps/web/src/lib/media-assets.ts` (`IMAGE_SIZES`, `IMAGE_QUALITY`, `PUBLIC_ASSETS`, `r2*Key` helpers).
+
+## Sizing (source pixels)
+
+- **Cover:** 1:1 — 1200 (master), 600 (cards), 300 (thumbs/player)
+- **Avatar:** 1:1 — 256 profile, 64 nav, 32 chips
+- **Studio banner:** 2:1 — 800×400
+- **Brand logo:** SVG/PNG; display via CSS height (32–52px), not stretched width
+
+## Quality & format
+
+- Upload/store covers & photos as **WebP** (or AVIF) at quality ~**80–85**.
+- Brand marks: lossless PNG/SVG; `next/image` quality **100**.
+- Max cover upload ~**1.5 MB** before encode; reject absurd dimensions (>4000) in future upload API.
+- Always set explicit `width`/`height` (or `fill` + sized parent) on `next/image`.
+
+## Next.js remote hosts
+
+Allow in `next.config.ts` `images.remotePatterns`:
+
+- `img.clerk.com`, `images.clerk.dev` (done)
+- `picsum.photos`, `i.picsum.photos`, `fastly.picsum.photos` (demo covers)
+- Future: R2 public host from `R2_PUBLIC_BASE_URL` when set
+
+## Do / don’t
+
+```tsx
+// ✅ seeded Picsum or real cover URL
+<TrackCover trackId={track.id} title={track.title} size="md" />
+picsumCoverUrl(track.id, 'md') // https://picsum.photos/seed/{id}/600/600
+
+// ❌ gradients, or dumping random Unsplash files into /public
+```
+
+Keep marketing discs as `WaveBrandRings` (vector CSS), not photo backgrounds.

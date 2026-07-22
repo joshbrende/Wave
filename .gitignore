@@ -5,3 +5,9 @@ dist/
 coverage/
 *.log
 .worktrees/
+*.tsbuildinfo
+*.psd
+public-apis-master/
+.superpowers/sdd/
+.clerk/
+**/.clerk/

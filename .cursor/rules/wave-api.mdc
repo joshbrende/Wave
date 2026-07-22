@@ -1,0 +1,33 @@
+---
+description: Nest API conventions for Wave (Prisma, Clerk, modules)
+globs: apps/api/**/*.{ts,prisma}
+alwaysApply: false
+---
+
+# Wave API (`apps/api`)
+
+## Stack
+
+- NestJS + Prisma + Postgres; Redis optional (`REDIS_URL`).
+- Auth: `ClerkAuthGuard` + `IdentityService.upsertFromClerk`. Require `CLERK_SECRET_KEY` in `apps/api/.env` matching web.
+- Routes are under `/v1/...`. Keep controllers thin; business logic in services + `*.rules.ts` where present.
+
+## Domains (do not invent parallel paths)
+
+- Catalog / creator tracks & publish
+- Listener saves, follows, ratings
+- Charts recompute/freeze (admin)
+- Commissioning (admin CRM + public vote/boost)
+- Billing via `PaymentPort` (`stub` | `stripe`)
+- Claims inbox + claim outcomes
+
+## Local pitfalls
+
+- Prisma `P1001` → start `wavelength-pg`.
+- Windows `EPERM` on `prisma generate` → stop Nest/Studio locking the engine DLL first.
+- Prefer extending existing modules/tests under `apps/api/test/` over new packages.
+
+## Responses
+
+- Throw Nest HTTP exceptions with clear messages (web classifies `clerk_secret_key` / offline / unauthorized).
+- Do not log or return secrets.

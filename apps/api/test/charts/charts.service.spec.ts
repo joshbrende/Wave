@@ -9,6 +9,12 @@ describe('ChartsService', () => {
     playEvent: {
       groupBy: vi.fn(),
     },
+    save: {
+      groupBy: vi.fn(),
+    },
+    rating: {
+      groupBy: vi.fn(),
+    },
     track: {
       findMany: vi.fn(),
       update: vi.fn(),
@@ -24,9 +30,11 @@ describe('ChartsService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.REDIS_URL;
+    prisma.save.groupBy.mockResolvedValue([]);
+    prisma.rating.groupBy.mockResolvedValue([]);
   });
 
-  it('recomputes a ranked snapshot from counted plays', async () => {
+  it('recomputes a ranked snapshot from counted plays and window saves', async () => {
     prisma.chartDefinition.findUnique.mockResolvedValue({
       id: 'chart-global',
       slug: 'global',
@@ -36,6 +44,13 @@ describe('ChartsService', () => {
     prisma.playEvent.groupBy.mockResolvedValue([
       { trackId: 'track-low', _count: { _all: 2 } },
       { trackId: 'track-high', _count: { _all: 5 } },
+    ]);
+    prisma.save.groupBy.mockResolvedValue([
+      { trackId: 'track-high', _count: { _all: 2 } },
+    ]);
+    prisma.rating.groupBy.mockResolvedValue([
+      { trackId: 'track-high', _avg: { score: 4 } },
+      { trackId: 'track-low', _avg: { score: 3 } },
     ]);
     prisma.track.findMany.mockResolvedValue([
       { id: 'track-low', status: 'PUBLISHED' },
@@ -61,6 +76,14 @@ describe('ChartsService', () => {
         _all: true,
       },
     });
+    expect(prisma.save.groupBy).toHaveBeenCalledWith({
+      by: ['trackId'],
+      where: {
+        trackId: { in: ['track-low', 'track-high'] },
+        createdAt: { gte: expect.any(Date) },
+      },
+      _count: { _all: true },
+    });
     expect(prisma.track.findMany).toHaveBeenCalledWith({
       where: {
         id: {
@@ -80,12 +103,14 @@ describe('ChartsService', () => {
         status: true,
       },
     });
+    // track-high: plays 5, saves 2, avgRating 4 → eng 6.25+10=16.25, quality 32 → 48.25
+    // track-low: plays 2, saves 0, avgRating 3 → eng 2.5, quality 24 → 26.5
     expect(prisma.chartSnapshot.create).toHaveBeenCalledWith({
       data: {
         chartId: 'chart-global',
         entries: {
           create: [
-            { trackId: 'track-high', rank: 1, score: 30.25 },
+            { trackId: 'track-high', rank: 1, score: 48.25 },
             { trackId: 'track-low', rank: 2, score: 26.5 },
           ],
         },

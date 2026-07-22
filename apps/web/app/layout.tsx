@@ -3,7 +3,7 @@ import { shadcn } from '@clerk/ui/themes';
 import type { Metadata } from 'next';
 import { DM_Sans, Space_Grotesk } from 'next/font/google';
 import { PlayerProvider } from '@/src/components/PlayerProvider';
-import { ThemeProvider } from '@/src/components/ThemeProvider';
+import { ThemeProvider, themeInitScript } from '@/src/components/ThemeProvider';
 import { waveClerkAppearance } from '@/src/lib/clerk-appearance';
 import './globals.css';
 
@@ -27,6 +27,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={`${display.variable} ${body.variable} font-sans`}>
         <ThemeProvider>
           <ClerkProvider

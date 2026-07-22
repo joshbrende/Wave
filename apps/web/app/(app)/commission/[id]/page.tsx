@@ -8,8 +8,7 @@ import {
   canShowCampaignWinner,
   fetchCommissionCampaign,
   fetchTrack,
-  trackCharacteristicLabels,
-  trackArtist,
+  trackProvenanceHint,
 } from '@/src/lib/api';
 
 export const dynamic = 'force-dynamic';
@@ -41,14 +40,13 @@ export default async function CommissionDetailPage({ params }: Props) {
       <CommissionMoment
         initialCampaign={campaign}
         trackTitle={track?.title ?? 'Commission campaign'}
-        trackHint={[
-          track ? trackArtist(track) : 'AI creator',
-          ...(track ? trackCharacteristicLabels(track) : []),
-          track?.partner ? `via ${track.partner.name}` : null,
-          'Artist stays secret until drop',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        trackHint={
+          track
+            ? [trackProvenanceHint(track), 'Artist stays secret until drop']
+                .filter(Boolean)
+                .join(' · ')
+            : 'Artist stays secret until drop'
+        }
       />
     );
   }
@@ -65,9 +63,7 @@ export default async function CommissionDetailPage({ params }: Props) {
             {' / '}
             {campaignStatusLabel(campaign.status)}
             <br />
-            {track?.creator?.displayName ?? track?.partner?.name ?? 'AI creator'}
-            {track ? ` · ${trackCharacteristicLabels(track).join(' · ')}` : ''}
-            {track?.partner ? ` · via ${track.partner.name}` : ''}
+            {track ? trackProvenanceHint(track) || 'Wave catalog' : 'Wave catalog'}
           </>
         }
         action={<Badge>{campaignStatusLabel(campaign.status)}</Badge>}

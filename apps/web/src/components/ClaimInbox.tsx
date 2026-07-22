@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ingestSourceLabel } from '@/src/lib/api';
 import type { ClaimInboxTrack } from '@/src/lib/server-api';
 
 type Props = {
@@ -79,8 +80,7 @@ export function ClaimInbox({ initialInbox }: Props) {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">{track.title}</CardTitle>
                 <CardDescription>
-                  {track.partner?.brandingName ?? track.partner?.name ?? 'Partner studio'} ·{' '}
-                  {track.status}
+                  {ingestSourceLabel(track.partner)} · {track.status}
                 </CardDescription>
               </CardHeader>
               <CardContent>

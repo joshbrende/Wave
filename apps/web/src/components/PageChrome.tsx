@@ -150,9 +150,9 @@ export function InfoPanel({
     <Card className="mb-6">
       <CardHeader>
         <CardTitle className="text-lg">{title}</CardTitle>
-        <CardDescription className="space-y-2 text-sm leading-relaxed [&_a]:font-medium [&_a]:text-primary [&_a]:underline-offset-4 hover:[&_a]:underline">
+        <div className="space-y-2 text-sm leading-relaxed text-muted-foreground [&_a]:font-medium [&_a]:text-primary [&_a]:underline-offset-4 hover:[&_a]:underline">
           {children}
-        </CardDescription>
+        </div>
       </CardHeader>
     </Card>
   );

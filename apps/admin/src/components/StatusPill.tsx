@@ -3,6 +3,7 @@ import styles from './StatusPill.module.css';
 const statusClass: Record<string, string> = {
   voting_open: styles.open,
   artist_confirmed: styles.confirmed,
+  in_production: styles.confirmed,
   released: styles.released,
   voided: styles.voided,
   CONTESTED: styles.contested,

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { AudioProfilePanel } from '@/src/components/AudioProfilePanel';
 import { ShareTrackButton } from '@/src/components/ShareTrackButton';
 import type { Category, GenerationPlatform, TrackOutputClass } from '@/src/lib/api';
+import { groupCategories } from '@/src/lib/api';
 import type { CreatorTrack } from '@/src/lib/server-api';
 
 const OUTPUT_CLASSES: Array<{ value: TrackOutputClass; label: string }> = [
@@ -35,14 +36,23 @@ export function CreatorTrackDetail({
   platforms: GenerationPlatform[];
 }) {
   const router = useRouter();
-  const [outputClass, setOutputClass] = useState<TrackOutputClass>(track.outputClass);
-  const [platform, setPlatform] = useState(track.generationPlatform.slug === 'wave-draft' ? '' : track.generationPlatform.slug);
+  const [outputClass, setOutputClass] = useState<TrackOutputClass>(track.outputClass ?? 'FULL_SONG');
+  const [platform, setPlatform] = useState(
+    !track.generationPlatform || track.generationPlatform.slug === 'wave-draft'
+      ? ''
+      : track.generationPlatform.slug,
+  );
   const [genreSlugs, setGenreSlugs] = useState(() => new Set(track.categories.map((category) => category.slug)));
   const [busy, setBusy] = useState<'save' | 'publish' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const editable = track.status === 'ATTRIBUTED';
-  const visiblePlatforms = platforms.filter((item) => item.slug !== 'wave-draft');
+  const visiblePlatforms = platforms.filter(
+    (item) => item.slug !== 'wave-draft' && item.slug !== 'wave-seed',
+  );
+  const genreGroups = groupCategories(
+    categories.filter((category) => category.source !== 'seed-legacy'),
+  );
 
   function toggleGenre(slug: string, checked: boolean) {
     setGenreSlugs((current) => {
@@ -147,21 +157,31 @@ export function CreatorTrackDetail({
               </select>
             </div>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-4">
             <Label>Genres</Label>
-            <div className="flex flex-wrap gap-2">
-              {categories.map((category) => (
-                <label key={category.slug} className="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={genreSlugs.has(category.slug)}
-                    disabled={!editable || busy !== null}
-                    onChange={(event) => toggleGenre(category.slug, event.target.checked)}
-                  />
-                  {category.name}
-                </label>
-              ))}
-            </div>
+            {genreGroups.map((group) => (
+              <div key={group.groupSlug} className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  {group.groupName}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {group.categories.map((category) => (
+                    <label
+                      key={category.slug}
+                      className="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={genreSlugs.has(category.slug)}
+                        disabled={!editable || busy !== null}
+                        onChange={(event) => toggleGenre(category.slug, event.target.checked)}
+                      />
+                      {category.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
           {editable ? <Button onClick={() => void save()} disabled={busy !== null} className="rounded-xl">{busy === 'save' ? 'Saving…' : 'Save release details'}</Button> : null}
         </CardContent>

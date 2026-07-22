@@ -263,8 +263,8 @@ export type CreatorTrack = {
   title: string;
   status: string;
   aiOrigin: boolean;
-  outputClass: TrackOutputClass;
-  generationPlatform: GenerationPlatformRef;
+  outputClass?: TrackOutputClass | null;
+  generationPlatform?: GenerationPlatformRef | null;
   createdAt?: string;
   categories: Pick<Category, 'id' | 'slug' | 'name'>[];
   audioProfile: AudioProfile | null;

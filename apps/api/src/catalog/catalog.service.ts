@@ -312,6 +312,12 @@ export class CatalogService {
       throw new BadRequestException('Only attributed tracks can update characteristics');
     }
 
+    if (input.generationPlatform === 'wave-draft' || input.generationPlatform === 'wave-seed') {
+      throw new BadRequestException(
+        'Choose a real generation platform (Wave Seed and Draft are internal only)',
+      );
+    }
+
     const generationPlatform = await this.prisma.generationPlatform.findFirst({
       where: {
         slug: input.generationPlatform,
@@ -377,7 +383,7 @@ export class CatalogService {
 
   listGenerationPlatforms() {
     return this.prisma.generationPlatform.findMany({
-      where: { active: true, slug: { not: 'wave-draft' } },
+      where: { active: true, slug: { notIn: ['wave-draft', 'wave-seed'] } },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       select: {
         slug: true,

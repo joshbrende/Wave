@@ -50,34 +50,61 @@ export class ChartsService {
       },
     });
     const trackIds = playCounts.map((playCount) => playCount.trackId);
-    const tracks = trackIds.length
-      ? await this.prisma.track.findMany({
-          where: {
-            id: {
-              in: trackIds,
+    const [tracks, saveCounts, ratingAvgs] = await Promise.all([
+      trackIds.length
+        ? this.prisma.track.findMany({
+            where: {
+              id: {
+                in: trackIds,
+              },
+              status: { in: DISCOVERABLE_TRACK_STATUSES },
             },
-            status: { in: DISCOVERABLE_TRACK_STATUSES },
-          },
-          select: {
-            id: true,
-            status: true,
-          },
-        })
-      : [];
+            select: {
+              id: true,
+              status: true,
+            },
+          })
+        : Promise.resolve([]),
+      trackIds.length
+        ? this.prisma.save.groupBy({
+            by: ['trackId'],
+            where: {
+              trackId: { in: trackIds },
+              createdAt: { gte: windowStart },
+            },
+            _count: { _all: true },
+          })
+        : Promise.resolve([]),
+      trackIds.length
+        ? this.prisma.rating.groupBy({
+            by: ['trackId'],
+            where: { trackId: { in: trackIds } },
+            _avg: { score: true },
+          })
+        : Promise.resolve([]),
+    ]);
     const tracksById = new Map(tracks.map((track) => [track.id, track]));
+    const savesByTrack = new Map(
+      saveCounts.map((row) => [row.trackId, row._count._all]),
+    );
+    const ratingByTrack = new Map(
+      ratingAvgs.map((row) => [row.trackId, row._avg.score ?? 3]),
+    );
     const rankedEntries = playCounts
       .filter((playCount) => tracksById.has(playCount.trackId))
       .map((playCount) => {
         const plays = playCount._count._all;
+        const saves = savesByTrack.get(playCount.trackId) ?? 0;
+        const avgRating = ratingByTrack.get(playCount.trackId) ?? 3;
 
         return {
           trackId: playCount.trackId,
           score: computeChartScore({
             plays,
-            saves: 0,
+            saves,
             completionRate: plays > 0 ? 0.5 : 0,
             shares: 0,
-            avgRating: 3,
+            avgRating,
             partnerQuality: 0,
           }),
         };

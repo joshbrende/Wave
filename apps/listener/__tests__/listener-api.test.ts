@@ -41,6 +41,7 @@ describe('createListenerApi', () => {
     await listenerApi.toggleSave('track-1');
     await listenerApi.rateTrack('track-1', 5);
     await listenerApi.toggleFollow('creator-1');
+    await listenerApi.listFollows();
 
     expect(api).toHaveBeenNthCalledWith(1, '/v1/playback/sessions', {
       body: JSON.stringify({ trackId: 'track-1' }),
@@ -67,6 +68,7 @@ describe('createListenerApi', () => {
       body: JSON.stringify({ creatorProfileId: 'creator-1' }),
       method: 'POST',
     });
+    expect(api).toHaveBeenNthCalledWith(6, '/v1/listener/follows');
   });
 
   test('identifies commission badge statuses', () => {

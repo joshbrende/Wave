@@ -1,0 +1,14 @@
+ALTER TABLE "Track" ADD COLUMN IF NOT EXISTS "lyrics" TEXT;
+ALTER TABLE "Track" ADD COLUMN IF NOT EXISTS "releaseYear" INTEGER;
+
+CREATE TABLE IF NOT EXISTS "TrackVote" (
+  "id" TEXT PRIMARY KEY,
+  "trackId" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "TrackVote_trackId_fkey" FOREIGN KEY ("trackId") REFERENCES "Track"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT "TrackVote_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "TrackVote_trackId_userId_key" ON "TrackVote"("trackId", "userId");
+CREATE INDEX IF NOT EXISTS "TrackVote_trackId_idx" ON "TrackVote"("trackId");

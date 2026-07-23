@@ -1,7 +1,7 @@
 # Creator release parity & share cards — Design Spec
 
 **Date:** 2026-07-24  
-**Status:** Approved (conversation) — awaiting implementation plan  
+**Status:** Approved — plan at `docs/superpowers/plans/2026-07-24-creator-release-parity-share-cards.md`  
 **Related:** `2026-07-21-creator-upload-audio-profile-design.md`, `2026-07-20-track-characteristics-design.md`, `docs/design.md`  
 **Supersedes (partial):** Cover art “optional v1” in the 2026-07-21 upload spec — cover is **required to publish** in this design. Listen-link share remains; this adds **stats milestone PNGs**.
 
@@ -71,7 +71,7 @@ A published studio track must supply the same product fields Listener demos use:
 | `durationMs` | Audio analysis |
 | `lyrics` | Creator optional text |
 | `releaseYear` / demo `year` | Creator required year |
-| `votes` | Listener-cast tallies (start at 0); not a form field |
+| `votes` | `TrackVote` tallies (start at 0); not a form field. Distinct from commission-campaign `Vote` |
 | `status` | `PUBLISHED` via publish |
 | `partner` | `null` on direct upload |
 | `aiOrigin` | System default; not a product form field / badge |
@@ -110,35 +110,58 @@ Track detail shows the same fields as one page (not stepped) with the same publi
 - `Track.lyrics` — `String?` (text)
 - `Track.releaseYear` — `Int?`
 - Existing `Track.artworkObjectKey` remains the cover store
+- **`TrackVote`** — `id`, `trackId`, `userId`, `createdAt`; `@@unique([trackId, userId])`. One vote per listener per track. Powers Listener Vote UI and creator `totalVotes`. **Not** the commission-campaign `Vote` model (Admin still curates commission flows separately).
+
+### Limits (artwork)
+
+- Max cover bytes: **10_485_760** (10 MiB)
+- Accepted: `image/jpeg`, `image/png`, `image/webp`
+- Object key: `creators/{creatorProfileId}/{trackId}/artwork`
+
+### Edit rules after publish
+
+| Field | While `ATTRIBUTED` | After publish (live statuses) |
+|-------|--------------------|-------------------------------|
+| Title, year, cover, platform, class, genres | Editable | Locked |
+| Lyrics | Editable | Editable (owner/admin) |
+| Audio replace | Out of scope | Out of scope |
 
 ### Catalog / creator endpoints
 
 | Endpoint | Behavior |
 |----------|----------|
 | Existing upload-intent / confirm-upload | Unchanged sequence; title may be refined via metadata PATCH |
-| `POST /v1/catalog/tracks/:id/artwork-intent` | Signed PUT for cover (image types, size cap) |
-| `POST /v1/catalog/tracks/:id/confirm-artwork` | Verify object exists; set `artworkObjectKey` |
-| `PATCH /v1/catalog/tracks/:id/metadata` | Owner/admin: `title`, `lyrics`, `releaseYear` (draft + attributed) |
-| Existing characteristics + categories | Unchanged |
+| `POST /v1/catalog/tracks/:id/artwork-intent` | Signed PUT for cover (image types, size cap above) |
+| `POST /v1/catalog/tracks/:id/confirm-artwork` | Verify object exists; set `artworkObjectKey` (owner; `ATTRIBUTED` only for replace) |
+| `PATCH /v1/catalog/tracks/:id/metadata` | Owner/admin: `title`, `lyrics`, `releaseYear` per edit rules |
+| Existing characteristics + categories | Unchanged; lock after leave `ATTRIBUTED` |
 | `POST /v1/catalog/tracks/:id/publish` | Gates: audio, real title, real platform, ≥1 genre, **`artworkObjectKey`**, **`releaseYear`** |
-| Catalog GET map | Include `lyrics`, `releaseYear`, `artworkUrl` |
+| Catalog GET map | Include `lyrics`, `releaseYear`, `artworkUrl`, `voteCount` |
+| `POST /v1/listener/tracks/:id/votes` | Auth listener; create `TrackVote` (idempotent conflict if already voted); return `{ voteCount, hasVoted }` |
+| `GET /v1/listener/tracks/:id/votes` | Auth; `{ voteCount, hasVoted }` |
+
+### Claim path
+
+Upload wizard is upload-only. Claimed drafts use the same `ReleaseForm` on `/creator/tracks/[id]` (cover, year, lyrics, Made-with, publish gates identical).
 
 ### Creator stats & share cards
 
 | Endpoint | Behavior |
 |----------|----------|
-| Extend `GET /v1/creator/stats` (and/or per-track) | `totalStreams`, `totalVotes`, `monthlyListeners` (profile and optional `trackId`) |
-| `POST /v1/creator/share-cards` | Body: `{ scope: 'profile' \| 'track', trackId?, metric, template }` → PNG bytes and/or short-lived download URL |
+| Extend `GET /v1/creator/stats` | `totalStreams`, `totalVotes`, `monthlyListeners`, keep existing `plays7d` / counts; optional `?trackId=` for track scope |
+| `POST /v1/creator/share-cards` | Body: `{ scope: 'profile' \| 'track', trackId?, metric, template }` → PNG bytes (`image/png`) |
 
 **Metric definitions**
 
 | Metric | Definition |
 |--------|------------|
-| Total streams | Playback events on attributed tracks (or one track) |
-| Monthly listeners | Distinct listeners with ≥1 play in last 30 days |
-| Total votes | Commission votes tied to the creator’s shortlisted/attributed tracks |
+| Total streams | `PlayEvent` rows with `counted = true` on the creator’s tracks (or one track) |
+| Monthly listeners | Distinct `userId` (fallback `deviceHash` when `userId` null) with ≥1 counted play in last 30 days |
+| Total votes | Count of `TrackVote` on the creator’s tracks (or one track) |
 
 Creators cannot PATCH these metrics. Zero is valid; cards render honest zeros.
+
+**Share portrait:** track scope → that track’s cover; profile scope → most-streamed track cover among creator’s published tracks, else Wave monogram. No creator avatar upload in this project.
 
 ## Share card product
 
@@ -149,12 +172,12 @@ Creators cannot PATCH these metrics. Zero is valid; cards render honest zeros.
 
 ### Templates (Wave-branded)
 
-1. **Milestone** — large number + label (`MONTHLY LISTENERS` / `TOTAL STREAMS` / `TOTAL VOTES`), Wave mark, circular portrait (creator avatar or track cover), display name, “LISTEN ON WAVE”
+1. **Milestone** — large number + label (`MONTHLY LISTENERS` / `TOTAL STREAMS` / `TOTAL VOTES`), Wave mark, circular portrait (cover or monogram), display name, “LISTEN ON WAVE”
 2. **Track spotlight** — cover square, title, artist, one metric chip
 
 Visual language: Wave purple `#C44DFF` on dark `#0A0810` per `docs/design.md`. No Spotify (or other third-party) logos or copy.
 
-Fallback: Wave monogram in the portrait circle when avatar/cover missing.
+Fallback: Wave monogram in the portrait circle when cover missing.
 
 ## Errors & edge cases
 
@@ -167,16 +190,16 @@ Fallback: Wave monogram in the portrait circle when avatar/cover missing.
 ## Testing
 
 - API: publish gates (cover + year), metadata PATCH, artwork confirm, catalog JSON shape
-- API: share-card auth + aggregation against fixture counts
+- API: `TrackVote` cast + conflict; share-card auth + aggregation against fixture `PlayEvent` / `TrackVote` counts
 - Web: `ReleaseForm` validation; wizard order; Discover/`TrackCover` uses `artworkUrl`
-- Listener: lyrics sheet + vote UI work on a real catalog track id (not only `demo-local-*`)
+- Listener: lyrics sheet + vote UI on a real catalog track id (not only `demo-local-*`)
 
 ## Rollout order
 
-1. Schema + catalog read paths (`lyrics`, `releaseYear`, artwork URL wiring)
+1. Schema (`lyrics`, `releaseYear`, `TrackVote`) + catalog read paths
 2. Artwork + metadata APIs + publish gate changes
 3. Shared `ReleaseForm` + upload wizard
-4. Listener + web consumption of new fields / real covers
+4. Listener + web consumption (covers, lyrics, TrackVote)
 5. Creator stats (streams / votes / monthly listeners)
 6. Share-card render + Studio UI
 
@@ -188,7 +211,9 @@ Fallback: Wave monogram in the portrait circle when avatar/cover missing.
 - Replace-audio after publish
 - BPM / key override UI
 - Description / album fields beyond demo parity listed above
+- Creator avatar upload (share cards use track cover / monogram)
 - Additional animated or seasonal card themes beyond the two templates
+- Merging commission-campaign `Vote` into track `TrackVote` (remain separate systems)
 
 ## Relationship to prior specs
 

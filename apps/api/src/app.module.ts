@@ -9,6 +9,7 @@ import { ClaimsModule } from './claims/claims.module';
 import { CommissioningModule } from './commissioning/commissioning.module';
 import { CreatorModule } from './creator/creator.module';
 import { HealthController } from './health/health.controller';
+import { HealthService } from './health/health.service';
 import { IdentityModule } from './identity/identity.module';
 import { ListenerModule } from './listener/listener.module';
 import { MediaModule } from './media/media.module';
@@ -52,5 +53,6 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
     TrustModule,
   ],
   controllers: [HealthController],
+  providers: [HealthService],
 })
 export class AppModule {}

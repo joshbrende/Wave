@@ -121,14 +121,15 @@ export class CacheService implements OnModuleDestroy {
           }
           await this.redis.del(setKey);
         }
-        return;
       } catch (err) {
         this.logger.warn(
-          `Redis invalidateTags failed; falling back to local: ${String(err)}`,
+          `Redis invalidateTags failed; clearing local anyway: ${String(err)}`,
         );
       }
     }
 
+    // Always clear local Maps so a prior Redis-outage fallback cannot serve
+    // stale HITs after Redis recovers.
     this.invalidateLocal(tags);
   }
 

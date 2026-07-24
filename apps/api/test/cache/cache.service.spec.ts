@@ -37,6 +37,25 @@ describe('CacheService', () => {
     await expect(cache.get(key)).resolves.toBeUndefined();
   });
 
+  it('local write then invalidateTags clears local Maps (no Redis)', async () => {
+    delete process.env.REDIS_URL;
+    const localOnly = new CacheService();
+    localOnly.resetLocalForTests();
+
+    const keyA = 'cache:http:GET:/v1/catalog/tracks?limit=2';
+    const keyB = 'cache:http:GET:/v1/catalog/categories';
+    await localOnly.set(keyA, { items: [1, 2] }, 30, ['catalog', 'catalog:list']);
+    await localOnly.set(keyB, { categories: [] }, 60, [
+      'catalog',
+      'catalog:categories',
+    ]);
+
+    await localOnly.invalidateTags(['catalog']);
+
+    await expect(localOnly.get(keyA)).resolves.toBeUndefined();
+    await expect(localOnly.get(keyB)).resolves.toBeUndefined();
+  });
+
   it('isDisabled when CACHE_DISABLED=true', () => {
     process.env.CACHE_DISABLED = 'true';
     const disabled = new CacheService();

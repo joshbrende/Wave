@@ -266,6 +266,9 @@ export type CreatorTrack = {
   outputClass?: TrackOutputClass | null;
   generationPlatform?: GenerationPlatformRef | null;
   createdAt?: string;
+  lyrics?: string | null;
+  releaseYear?: number | null;
+  artworkUrl?: string | null;
   categories: Pick<Category, 'id' | 'slug' | 'name'>[];
   audioProfile: AudioProfile | null;
   partner?: {
@@ -365,6 +368,42 @@ export async function updateTrackCharacteristics(
       method: 'PATCH',
       body: JSON.stringify(input),
     },
+  );
+}
+
+export async function updateTrackMetadata(
+  trackId: string,
+  input: { title?: string; lyrics?: string | null; releaseYear?: number | null },
+) {
+  const api = await createServerApiClient();
+  return api<{ id: string; title: string; lyrics: string | null; releaseYear: number | null }>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/metadata`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function createArtworkIntent(
+  trackId: string,
+  input: { contentType: string; byteSize?: number },
+) {
+  const api = await createServerApiClient();
+  return api<UploadIntent>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/artwork-intent`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function confirmArtwork(trackId: string) {
+  const api = await createServerApiClient();
+  return api<{ id: string; artworkObjectKey: string | null; status: string }>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/confirm-artwork`,
+    { method: 'POST' },
   );
 }
 

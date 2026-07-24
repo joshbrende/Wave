@@ -49,6 +49,7 @@ export class HealthService {
     const client = new Redis(url, {
       maxRetriesPerRequest: 1,
       connectTimeout: 1_000,
+      commandTimeout: 1_000,
       lazyConnect: true,
       enableOfflineQueue: false,
     });

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
 import { AdminModule } from './admin/admin.module';
@@ -18,6 +18,7 @@ import { PartnersModule } from './partners/partners.module';
 import { PlaybackModule } from './playback/playback.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TrustModule } from './trust/trust.module';
+import { InstanceHeaderMiddleware } from './common/middleware/instance-header.middleware';
 
 const redisEnabled = Boolean(process.env.REDIS_URL);
 
@@ -55,4 +56,10 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
   controllers: [HealthController],
   providers: [HealthService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(InstanceHeaderMiddleware)
+      .forRoutes({ path: '*', method: RequestMethod.ALL });
+  }
+}

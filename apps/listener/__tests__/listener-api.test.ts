@@ -71,6 +71,20 @@ describe('createListenerApi', () => {
     expect(api).toHaveBeenNthCalledWith(6, '/v1/listener/follows');
   });
 
+  test('fetches and casts votes for a catalog track', async () => {
+    api.mockResolvedValue({ voteCount: 3, hasVoted: true });
+    const listenerApi = createListenerApi(api);
+
+    await listenerApi.getTrackVotes('track-1');
+    await listenerApi.castTrackVote('track-1');
+
+    expect(api).toHaveBeenNthCalledWith(1, '/v1/listener/tracks/track-1/votes');
+    expect(api).toHaveBeenNthCalledWith(2, '/v1/listener/tracks/track-1/votes', {
+      body: JSON.stringify({}),
+      method: 'POST',
+    });
+  });
+
   test('identifies commission badge statuses', () => {
     expect(shouldShowCommissionBadge('COMMISSION_ELIGIBLE')).toBe(true);
     expect(shouldShowCommissionBadge('COMMISSIONED')).toBe(true);

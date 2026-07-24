@@ -5,10 +5,12 @@ import { ListenerController } from './listener.controller';
 import { ListenerService } from './listener.service';
 import { SharesController } from './shares.controller';
 import { SharesService } from './shares.service';
+import { TrackVotesController } from './track-votes.controller';
+import { TrackVotesService } from './track-votes.service';
 
 @Module({
   imports: [IdentityModule, TrustModule],
-  controllers: [ListenerController, SharesController],
-  providers: [ListenerService, SharesService],
+  controllers: [ListenerController, SharesController, TrackVotesController],
+  providers: [ListenerService, SharesService, TrackVotesService],
 })
 export class ListenerModule {}

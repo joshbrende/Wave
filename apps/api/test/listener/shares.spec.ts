@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SharesController } from '../../src/listener/shares.controller';
 import { SharesService } from '../../src/listener/shares.service';
 import { RateLimitGuard } from '../../src/trust/rate-limit.guard';
+import { RateLimitService } from '../../src/trust/rate-limit.service';
 
 function sharesHttpContext(): ExecutionContext {
   const ip = `203.0.113.${process.pid}`;
@@ -15,6 +16,11 @@ function sharesHttpContext(): ExecutionContext {
       getRequest: () => ({
         ip,
         socket: { remoteAddress: ip },
+        method: 'POST',
+        path: '/listener/shares',
+      }),
+      getResponse: () => ({
+        setHeader() {},
       }),
     }),
   } as unknown as ExecutionContext;
@@ -22,8 +28,10 @@ function sharesHttpContext(): ExecutionContext {
 
 describe('SharesService', () => {
   it('allows 30 share requests per hour before rejecting the next request', async () => {
-    const config = { get: () => '' } as ConfigService;
-    const guard = new RateLimitGuard(new Reflector(), config);
+    const config = { get: () => undefined } as ConfigService;
+    const service = new RateLimitService(config);
+    service.resetLocalCounters();
+    const guard = new RateLimitGuard(new Reflector(), service);
     const context = sharesHttpContext();
 
     for (let count = 0; count < 30; count += 1) {

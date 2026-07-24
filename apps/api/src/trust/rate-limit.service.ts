@@ -110,16 +110,24 @@ export class RateLimitService implements OnModuleDestroy {
     if (disabled === 'true' || disabled === '1') {
       return true;
     }
-    const multiplier = Number(this.config.get<string>('RATE_LIMIT_MULTIPLIER') ?? '1');
+    const raw = this.config.get<string>('RATE_LIMIT_MULTIPLIER');
+    if (raw === undefined || raw === null || String(raw).trim() === '') {
+      return false;
+    }
+    const multiplier = Number(raw);
     return Number.isFinite(multiplier) && multiplier === 0;
   }
 
   private multiplier(): number {
-    const raw = Number(this.config.get<string>('RATE_LIMIT_MULTIPLIER') ?? '1');
-    if (!Number.isFinite(raw) || raw <= 0) {
+    const raw = this.config.get<string>('RATE_LIMIT_MULTIPLIER');
+    if (raw === undefined || raw === null || String(raw).trim() === '') {
       return 1;
     }
-    return raw;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      return 1;
+    }
+    return parsed;
   }
 
   private scaleLimit(limit: number, multiplier: number): number {

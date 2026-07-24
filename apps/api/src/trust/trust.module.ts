@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AbuseIpService } from './abuse-ip.service';
 import { AbuseIpDbAdapter } from './adapters/abuseipdb.adapter';
 import { NoopAbuseIpAdapter } from './adapters/noop-abuse-ip.adapter';
 import { ABUSE_IP } from './ports/abuse-ip.port';
 import { RateLimitGuard } from './rate-limit.guard';
+import { RateLimitInterceptor } from './rate-limit.interceptor';
 import { RateLimitService } from './rate-limit.service';
 
 @Module({
@@ -13,6 +15,8 @@ import { RateLimitService } from './rate-limit.service';
     AbuseIpService,
     RateLimitService,
     RateLimitGuard,
+    RateLimitInterceptor,
+    { provide: APP_INTERCEPTOR, useClass: RateLimitInterceptor },
     {
       provide: ABUSE_IP,
       inject: [ConfigService],

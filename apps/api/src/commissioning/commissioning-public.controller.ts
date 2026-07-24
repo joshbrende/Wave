@@ -12,7 +12,7 @@ import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
 import { Role } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
-import { RateLimit, RateLimitGuard } from '../trust/rate-limit.guard';
+import { RateLimit } from '../trust/rate-limit.guard';
 import { CommissioningService } from './commissioning.service';
 
 type CurrentUserPayload = {
@@ -38,7 +38,7 @@ export class CreateBoostDto {
 }
 
 @Controller('commission/campaigns')
-@UseGuards(ClerkAuthGuard, RateLimitGuard)
+@UseGuards(ClerkAuthGuard)
 export class CommissioningPublicController {
   constructor(private readonly commissioning: CommissioningService) {}
 

@@ -10,7 +10,7 @@ import { Type } from 'class-transformer';
 import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
-import { RateLimit, RateLimitGuard } from '../trust/rate-limit.guard';
+import { RateLimit } from '../trust/rate-limit.guard';
 import { PlaybackService } from './playback.service';
 
 type CurrentUserPayload = {
@@ -62,7 +62,6 @@ export class PlaybackController {
 
   @Post('events')
   @RateLimit({ limit: 60, windowSec: 60, keyPrefix: 'playback:events' })
-  @UseGuards(RateLimitGuard)
   recordEvent(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Req() request: { ip?: string },

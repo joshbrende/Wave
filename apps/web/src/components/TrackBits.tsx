@@ -65,7 +65,7 @@ export function HeroTrack({ track, queue, saved }: QueueProps) {
         className="absolute inset-0 z-0 text-left"
         aria-label={`Play ${track.title}`}
       >
-        <TrackCover trackId={track.id} title={track.title} size="xl" fill dim />
+        <TrackCover trackId={track.id} title={track.title} src={track.artworkUrl} size="xl" fill dim />
       </button>
       <span className="absolute right-3 top-3 z-10 rounded-md border border-white/20 bg-black/50 px-2 py-1 text-xs font-semibold text-white">
         {formatDuration(track.durationMs)}
@@ -115,7 +115,7 @@ export function TrackTile({ track, queue, saved }: QueueProps) {
         className="absolute inset-0 z-0"
         aria-label={`Play ${track.title}`}
       >
-        <TrackCover trackId={track.id} title={track.title} size="md" fill dim />
+        <TrackCover trackId={track.id} title={track.title} src={track.artworkUrl} size="md" fill dim />
       </button>
       <span className="absolute right-2 top-2 z-10 rounded-md bg-black/50 px-2 py-0.5 text-[11px] font-semibold">
         {formatDuration(track.durationMs)}
@@ -149,7 +149,7 @@ export function TrackCard({ track, queue, saved }: QueueProps) {
             'relative mb-2 aspect-square overflow-hidden rounded-xl border border-border transition-opacity group-hover:opacity-90',
           )}
         >
-          <TrackCover trackId={track.id} title={track.title} size="md" fill />
+          <TrackCover trackId={track.id} title={track.title} src={track.artworkUrl} size="md" fill />
         </div>
         <p className="truncate text-sm font-semibold">{track.title}</p>
         <p className="truncate text-xs text-muted-foreground">{trackArtist(track)}</p>
@@ -197,7 +197,7 @@ export function ChartRow({
       >
         <span className="font-display text-lg font-bold text-primary">{rank}</span>
         <div className="relative size-14 overflow-hidden rounded-lg">
-          <TrackCover trackId={track.id} title={track.title} size="sm" fill />
+          <TrackCover trackId={track.id} title={track.title} src={track.artworkUrl} size="sm" fill />
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{track.title}</p>

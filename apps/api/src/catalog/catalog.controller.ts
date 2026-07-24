@@ -46,8 +46,19 @@ type ConfirmUploadDto = {
   title?: string;
 };
 
+type ArtworkIntentDto = {
+  contentType?: string;
+  byteSize?: number;
+};
+
 type SetTrackCategoriesDto = {
   categorySlugs?: string[];
+};
+
+type UpdateTrackMetadataDto = {
+  title?: string;
+  lyrics?: string | null;
+  releaseYear?: number | null;
 };
 
 @Controller('catalog')
@@ -129,6 +140,41 @@ export class CatalogController {
     );
   }
 
+  @Post('tracks/:id/artwork-intent')
+  @UseGuards(ClerkAuthGuard)
+  artworkIntent(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: ArtworkIntentDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    if (!body.contentType) {
+      throw new BadRequestException('contentType is required');
+    }
+
+    return this.uploads.artworkIntent(
+      { id: user.id, roles: user.roles },
+      trackId,
+      { contentType: body.contentType, byteSize: body.byteSize },
+    );
+  }
+
+  @Post('tracks/:id/confirm-artwork')
+  @UseGuards(ClerkAuthGuard)
+  confirmArtwork(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.uploads.confirmArtwork(trackId, { id: user.id, roles: user.roles });
+  }
+
   @Patch('tracks/:id/characteristics')
   @UseGuards(ClerkAuthGuard)
   updateCharacteristics(
@@ -152,6 +198,24 @@ export class CatalogController {
         generationPlatform: body.generationPlatform,
       },
     );
+  }
+
+  @Patch('tracks/:id/metadata')
+  @UseGuards(ClerkAuthGuard)
+  updateMetadata(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: UpdateTrackMetadataDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.catalog.updateTrackMetadata(trackId, { id: user.id, roles: user.roles }, {
+      title: body.title,
+      lyrics: body.lyrics,
+      releaseYear: body.releaseYear,
+    });
   }
 
   @Put('tracks/:id/categories')

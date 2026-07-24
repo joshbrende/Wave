@@ -234,7 +234,13 @@ function ShellInner({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 items-center gap-3">
             {current ? (
               <div className="relative size-11 shrink-0 overflow-hidden rounded-xl">
-                <TrackCover trackId={current.id} title={current.title} size="sm" fill />
+                <TrackCover
+                  trackId={current.id}
+                  title={current.title}
+                  src={current.artworkUrl}
+                  size="sm"
+                  fill
+                />
               </div>
             ) : (
               <div className="size-11 shrink-0 rounded-xl bg-[#27272a]" />

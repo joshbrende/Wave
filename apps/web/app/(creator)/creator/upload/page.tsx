@@ -1,27 +1,64 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ReleaseForm } from '@/src/components/ReleaseForm';
+import { getApiBaseUrl } from '@/src/lib/api';
+import type { Category, GenerationPlatform } from '@/src/lib/api';
+import type { CreatorTrack } from '@/src/lib/server-api';
 
 const ACCEPTED_TYPES = ['audio/mpeg', 'audio/wav', 'audio/flac', 'audio/mp4'];
 const MAX_BYTES = 52_428_800;
+
+const WIZARD_STEPS = ['Audio', 'Details', 'Cover', 'Review'] as const;
 
 function titleFromFile(file: File) {
   return file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
 }
 
+function Stepper({ activeIndex }: { activeIndex: number }) {
+  return (
+    <ol className="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em]">
+      {WIZARD_STEPS.map((step, index) => (
+        <li
+          key={step}
+          className={
+            index <= activeIndex ? 'text-primary' : 'text-muted-foreground'
+          }
+        >
+          {index + 1}. {step}
+          {index < WIZARD_STEPS.length - 1 ? <span className="mx-2 text-muted-foreground">→</span> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function CreatorUploadPage() {
-  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [track, setTrack] = useState<CreatorTrack | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [platforms, setPlatforms] = useState<GenerationPlatform[]>([]);
+
+  useEffect(() => {
+    if (!track) return;
+    const base = getApiBaseUrl();
+    void Promise.all([
+      fetch(`${base}/v1/catalog/categories`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`${base}/v1/catalog/platforms`).then((r) => (r.ok ? r.json() : [])),
+    ]).then(([nextCategories, nextPlatforms]) => {
+      setCategories(nextCategories as Category[]);
+      setPlatforms(nextPlatforms as GenerationPlatform[]);
+    });
+  }, [track]);
 
   function selectFile(next: File | null) {
     setError(null);
@@ -78,11 +115,28 @@ export default function CreatorUploadPage() {
           body: JSON.stringify({ title: title.trim() }),
         },
       );
-      const confirmed = (await confirmResponse.json()) as { error?: string };
-      if (!confirmResponse.ok) {
+      const confirmed = (await confirmResponse.json()) as {
+        id?: string;
+        title?: string;
+        status?: string;
+        error?: string;
+      };
+      if (!confirmResponse.ok || !confirmed.id) {
         throw new Error(confirmed.error ?? 'Could not confirm the audio upload.');
       }
-      router.push(`/creator/tracks/${encodeURIComponent(intent.trackId)}`);
+      setTrack({
+        id: confirmed.id,
+        title: confirmed.title ?? title.trim(),
+        status: confirmed.status ?? 'ATTRIBUTED',
+        aiOrigin: true,
+        outputClass: 'FULL_SONG',
+        generationPlatform: null,
+        lyrics: null,
+        releaseYear: null,
+        artworkUrl: null,
+        categories: [],
+        audioProfile: null,
+      });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not upload audio.');
     } finally {
@@ -90,13 +144,29 @@ export default function CreatorUploadPage() {
     }
   }
 
+  if (track) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <Stepper activeIndex={1} />
+        <div className="mb-6">
+          <h1 className="font-display text-2xl font-bold tracking-tight">Finish your release</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Audio uploaded. Add your cover, provenance, and genres, then publish “{track.title}”.
+          </p>
+        </div>
+        <ReleaseForm track={track} categories={categories} platforms={platforms} mode="wizard" />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-2xl">
+      <Stepper activeIndex={0} />
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="font-display text-2xl">Upload a track</CardTitle>
           <CardDescription>
-            Add your own release to Wave. You&apos;ll set Made with and genres before publishing.
+            Add your own release to Wave. You&apos;ll set the cover, Made with, and genres before publishing.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -133,7 +203,7 @@ export default function CreatorUploadPage() {
             ) : null}
             <Button type="submit" disabled={busy || !file} className="rounded-xl">
               <Upload className="size-4" />
-              {busy ? 'Uploading…' : 'Upload track'}
+              {busy ? 'Uploading…' : 'Upload & continue'}
             </Button>
           </form>
         </CardContent>

@@ -20,6 +20,12 @@ export const ACCEPTED_AUDIO_CONTENT_TYPES = [
   'audio/flac',
   'audio/mp4',
 ] as const;
+export const MAX_ARTWORK_BYTES = 10_485_760;
+export const ACCEPTED_ARTWORK_CONTENT_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
 
 type UploadUser = {
   id: string;
@@ -33,6 +39,17 @@ type UploadIntentInput = {
 
 type ConfirmUploadInput = {
   title: string;
+};
+
+type ArtworkIntentInput = {
+  contentType: string;
+  byteSize?: number;
+};
+
+type TrackForArtwork = {
+  id: string;
+  status: TrackStatus;
+  creator: { id: string; userId: string } | null;
 };
 
 @Injectable()
@@ -174,6 +191,101 @@ export class CatalogUploadService {
     });
 
     return updatedTrack;
+  }
+
+  async artworkIntent(user: UploadUser, trackId: string, input: ArtworkIntentInput) {
+    const track = await this.findTrackForArtwork(trackId);
+    this.assertArtworkOwner(track, user);
+    this.validateArtwork(input);
+
+    const objectKey = this.artworkObjectKey(track, trackId);
+    const uploadUrl = await this.objectStorage.getSignedPutUrl(
+      objectKey,
+      input.contentType,
+      PUT_TTL_SEC,
+    );
+
+    return {
+      trackId,
+      uploadUrl,
+      objectKey,
+      expiresAt: new Date(Date.now() + PUT_TTL_SEC * 1000).toISOString(),
+      maxBytes: MAX_ARTWORK_BYTES,
+      accept: [...ACCEPTED_ARTWORK_CONTENT_TYPES],
+    };
+  }
+
+  async confirmArtwork(trackId: string, user: UploadUser) {
+    const track = await this.findTrackForArtwork(trackId);
+    this.assertArtworkOwner(track, user);
+
+    const objectKey = this.artworkObjectKey(track, trackId);
+    if (!(await this.objectStorage.objectExists(objectKey))) {
+      throw new BadRequestException('Uploaded artwork was not found');
+    }
+
+    return this.prisma.track.update({
+      where: { id: track.id },
+      data: { artworkObjectKey: objectKey },
+      select: { id: true, artworkObjectKey: true, status: true },
+    });
+  }
+
+  private async findTrackForArtwork(trackId: string): Promise<TrackForArtwork> {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        status: true,
+        creator: { select: { id: true, userId: true } },
+      },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    return track;
+  }
+
+  private artworkObjectKey(track: TrackForArtwork, trackId: string) {
+    if (!track.creator) {
+      throw new NotFoundException('Creator profile not found');
+    }
+
+    return `creators/${track.creator.id}/${trackId}/artwork`;
+  }
+
+  private assertArtworkOwner(track: TrackForArtwork, user: UploadUser) {
+    const isAdmin = user.roles?.includes(Role.ADMIN) ?? false;
+    const isOwner = track.creator?.userId === user.id;
+
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException('Only the creator owner or an admin can set this track artwork');
+    }
+
+    if (track.status !== TrackStatus.ATTRIBUTED) {
+      throw new BadRequestException('Only attributed tracks can have artwork set');
+    }
+  }
+
+  private validateArtwork(input: ArtworkIntentInput) {
+    if (
+      !ACCEPTED_ARTWORK_CONTENT_TYPES.includes(
+        input.contentType as (typeof ACCEPTED_ARTWORK_CONTENT_TYPES)[number],
+      )
+    ) {
+      throw new BadRequestException(
+        'Unsupported artwork content type. Must be image/jpeg, image/png, or image/webp',
+      );
+    }
+
+    if (
+      input.byteSize !== undefined &&
+      (!Number.isInteger(input.byteSize) || input.byteSize < 1 || input.byteSize > MAX_ARTWORK_BYTES)
+    ) {
+      throw new BadRequestException(`Artwork must be between 1 and ${MAX_ARTWORK_BYTES} bytes`);
+    }
   }
 
   private assertCreator(user: UploadUser) {

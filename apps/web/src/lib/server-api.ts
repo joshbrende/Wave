@@ -243,6 +243,23 @@ export async function listCreatorInbox() {
   return api<ClaimInboxTrack[]>('/v1/creator/inbox');
 }
 
+export type MyClaim = {
+  id: string;
+  status: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  track: {
+    id: string;
+    title: string;
+    status: string;
+  };
+};
+
+export async function listMyClaims() {
+  const api = await createServerApiClient();
+  return api<MyClaim[]>('/v1/creator/claims');
+}
+
 export async function submitClaim(trackId: string) {
   const api = await createServerApiClient();
   return api<SubmitClaimResult>('/v1/claims', {
@@ -266,6 +283,9 @@ export type CreatorTrack = {
   outputClass?: TrackOutputClass | null;
   generationPlatform?: GenerationPlatformRef | null;
   createdAt?: string;
+  lyrics?: string | null;
+  releaseYear?: number | null;
+  artworkUrl?: string | null;
   categories: Pick<Category, 'id' | 'slug' | 'name'>[];
   audioProfile: AudioProfile | null;
   partner?: {
@@ -311,6 +331,9 @@ export type CreatorStats = {
   plays7d: number;
   trackCount: number;
   publishedCount: number;
+  totalStreams: number;
+  totalVotes: number;
+  monthlyListeners: number;
 };
 
 export type CreatorPayouts = {
@@ -368,9 +391,46 @@ export async function updateTrackCharacteristics(
   );
 }
 
-export async function getCreatorStats() {
+export async function updateTrackMetadata(
+  trackId: string,
+  input: { title?: string; lyrics?: string | null; releaseYear?: number | null },
+) {
   const api = await createServerApiClient();
-  return api<CreatorStats>('/v1/creator/stats');
+  return api<{ id: string; title: string; lyrics: string | null; releaseYear: number | null }>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/metadata`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function createArtworkIntent(
+  trackId: string,
+  input: { contentType: string; byteSize?: number },
+) {
+  const api = await createServerApiClient();
+  return api<UploadIntent>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/artwork-intent`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function confirmArtwork(trackId: string) {
+  const api = await createServerApiClient();
+  return api<{ id: string; artworkObjectKey: string | null; status: string }>(
+    `/v1/catalog/tracks/${encodeURIComponent(trackId)}/confirm-artwork`,
+    { method: 'POST' },
+  );
+}
+
+export async function getCreatorStats(trackId?: string) {
+  const api = await createServerApiClient();
+  const query = trackId ? `?trackId=${encodeURIComponent(trackId)}` : '';
+  return api<CreatorStats>(`/v1/creator/stats${query}`);
 }
 
 export async function getCreatorPayouts() {

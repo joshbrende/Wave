@@ -21,6 +21,7 @@ export type TrackOutputClass =
 export type GenerationPlatformRef = {
   slug: string;
   name: string;
+  logoUrl?: string | null;
 };
 
 export type CatalogTrack = {
@@ -29,6 +30,11 @@ export type CatalogTrack = {
   status: string;
   aiOrigin: boolean;
   outputClass: TrackOutputClass;
+  durationMs?: number | null;
+  artworkUrl?: string | null;
+  lyrics?: string | null;
+  releaseYear?: number | null;
+  voteCount?: number;
   generationPlatform: GenerationPlatformRef;
   partner: {
     id: string;
@@ -112,6 +118,11 @@ export type PlaybackEventBody = {
   deviceHash: string;
 };
 
+export type TrackVoteStatus = {
+  voteCount: number;
+  hasVoted: boolean;
+};
+
 export type CatalogTracksQuery = {
   category?: string | null;
   q?: string;
@@ -145,6 +156,10 @@ export function createListenerApi(api: Api) {
       api<{ creatorProfileId: string; following: boolean }>('/v1/listener/follows', postJson({ creatorProfileId })),
     createShare: (input: { trackId: string; channel: 'copy' | 'system' }) =>
       api<{ ok: boolean }>('/v1/listener/shares', postJson(input)),
+    getTrackVotes: (trackId: string) =>
+      api<TrackVoteStatus>(`/v1/listener/tracks/${encodeURIComponent(trackId)}/votes`),
+    castTrackVote: (trackId: string) =>
+      api<TrackVoteStatus>(`/v1/listener/tracks/${encodeURIComponent(trackId)}/votes`, postJson({})),
   };
 }
 

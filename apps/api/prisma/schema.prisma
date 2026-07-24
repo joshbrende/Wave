@@ -77,6 +77,7 @@ model User {
   votes          Vote[]
   boosts         Boost[]
   shares         TrackShare[]
+  trackVotes     TrackVote[]
 }
 
 model Save {
@@ -117,6 +118,7 @@ model CreatorProfile {
   dayJob   String?
   verified Boolean @default(false)
   tracks   Track[] @relation("CreatorTracks")
+  shortlistEntries ArtistShortlistEntry[]
 }
 
 model GenerationPlatform {
@@ -126,6 +128,7 @@ model GenerationPlatform {
   defaultOutputClass OutputClass
   sortOrder          Int         @default(0)
   active             Boolean     @default(true)
+  logoObjectKey      String?
   createdAt          DateTime    @default(now())
   tracks             Track[]
   partners           Partner[]   @relation("PartnerDefaultPlatform")
@@ -186,6 +189,9 @@ model Track {
   creator              CreatorProfile?    @relation("CreatorTracks", fields: [creatorId], references: [id])
   durationMs           Int?
   objectKey            String?
+  artworkObjectKey     String?
+  lyrics               String?
+  releaseYear          Int?
   hlsManifestKey       String?
   partnerExternalId    String?
   createdAt            DateTime           @default(now())
@@ -198,6 +204,7 @@ model Track {
   audioProfile         TrackAudioProfile?
   analysisJobs         AudioAnalysisJob[]
   shares               TrackShare[]
+  votes                TrackVote[]
 
   @@index([status])
   @@index([outputClass])
@@ -306,17 +313,21 @@ model CommissionCampaign {
 }
 
 model ArtistShortlistEntry {
-  id           String               @id @default(cuid())
-  campaignId   String
-  campaign     CommissionCampaign   @relation(fields: [campaignId], references: [id])
-  displayName  String
-  sortOrder    Int
-  preCommitted Boolean              @default(false)
-  declined     Boolean              @default(false)
-  invitedAt    DateTime?
-  votes        Vote[]
-  boosts       Boost[]
-  wonCampaigns CommissionCampaign[] @relation("CampaignWinner")
+  id               String               @id @default(cuid())
+  campaignId       String
+  campaign         CommissionCampaign   @relation(fields: [campaignId], references: [id])
+  displayName      String
+  sortOrder        Int
+  preCommitted     Boolean              @default(false)
+  declined         Boolean              @default(false)
+  invitedAt        DateTime?
+  creatorProfileId String?
+  creatorProfile   CreatorProfile?      @relation(fields: [creatorProfileId], references: [id])
+  votes            Vote[]
+  boosts           Boost[]
+  wonCampaigns     CommissionCampaign[] @relation("CampaignWinner")
+
+  @@index([creatorProfileId])
 }
 
 model Vote {
@@ -444,4 +455,16 @@ model TrackShare {
 
   @@index([trackId, createdAt])
   @@index([userId, createdAt])
+}
+
+model TrackVote {
+  id        String   @id @default(cuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([trackId, userId])
+  @@index([trackId])
 }

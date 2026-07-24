@@ -62,6 +62,10 @@ export type CatalogTrack = {
   partner: { id: string; name: string; slug: string } | null;
   creator: { id: string; displayName: string | null; verified: boolean } | null;
   categories: Array<{ id: string; slug: string; name: string }>;
+  artworkUrl?: string | null;
+  lyrics?: string | null;
+  releaseYear?: number | null;
+  voteCount?: number;
 };
 
 export type ChartPayload = {
@@ -236,7 +240,9 @@ export function outputClassLabel(value: TrackOutputClass | null | undefined): st
  * - Active accounts: only real Made-with platforms + output class.
  */
 export function trackCharacteristicLabels(
-  track: Pick<CatalogTrack, 'outputClass' | 'generationPlatform' | 'partner'>,
+  track: Pick<CatalogTrack, 'outputClass' | 'generationPlatform'> & {
+    partner?: CatalogTrack['partner'] | { name?: string | null; slug?: string | null } | null;
+  },
 ): string[] {
   const labels: string[] = [];
   const platform = track.generationPlatform;

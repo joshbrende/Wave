@@ -13,6 +13,8 @@ describe('CatalogService.publishTrack', () => {
           objectKey: 'uploads/track-1.mp3',
           outputClass: 'FULL_SONG',
           generationPlatformId: 'platform-1',
+          artworkObjectKey: 'artwork/track-1.png',
+          releaseYear: 2024,
           generationPlatform: { slug: 'suno' },
           categories: [{ categoryId: 'cat-1' }],
           creator: { userId: 'user-1' },
@@ -55,6 +57,8 @@ describe('CatalogService.publishTrack', () => {
           objectKey: 'uploads/track-1.mp3',
           outputClass: 'FULL_SONG',
           generationPlatformId: 'platform-1',
+          artworkObjectKey: 'artwork/track-1.png',
+          releaseYear: 2024,
           generationPlatform: { slug: 'suno' },
           categories: [{ categoryId: 'cat-1' }],
           creator: { userId: 'creator-user' },
@@ -141,9 +145,13 @@ describe('CatalogService creator reads', () => {
       },
       playEvent: {
         count: vi.fn().mockResolvedValue(8),
+        groupBy: vi.fn().mockResolvedValue([]),
       },
       track: {
         count: vi.fn().mockResolvedValueOnce(5).mockResolvedValueOnce(2),
+      },
+      trackVote: {
+        count: vi.fn().mockResolvedValue(0),
       },
     };
     const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
@@ -152,8 +160,11 @@ describe('CatalogService creator reads', () => {
       plays7d: 8,
       trackCount: 5,
       publishedCount: 2,
+      totalStreams: 8,
+      totalVotes: 0,
+      monthlyListeners: 0,
     });
-    expect(prisma.playEvent.count).toHaveBeenCalledWith({
+    expect(prisma.playEvent.count).toHaveBeenNthCalledWith(1, {
       where: {
         counted: true,
         createdAt: { gte: new Date('2026-07-05T20:00:00.000Z') },
@@ -187,6 +198,9 @@ describe('CatalogService creator reads', () => {
       plays7d: 0,
       trackCount: 0,
       publishedCount: 0,
+      totalStreams: 0,
+      totalVotes: 0,
+      monthlyListeners: 0,
     });
     expect(prisma.playEvent.count).not.toHaveBeenCalled();
     expect(prisma.track.count).not.toHaveBeenCalled();
@@ -296,6 +310,114 @@ describe('CatalogService creator reads', () => {
     expect(prisma.commissionCampaign.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { trackId: { in: ['track-1'] } },
+      }),
+    );
+  });
+
+  it('returns lyrics, releaseYear, and a signed artworkUrl for creator tracks that have them saved', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-1',
+            title: 'Neon Pulse',
+            status: 'ATTRIBUTED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-12T00:00:00.000Z'),
+            lyrics: 'Verse one\nChorus',
+            releaseYear: 2024,
+            artworkObjectKey: 'artwork/track-1.png',
+            generationPlatform: { slug: 'suno', name: 'Suno', logoObjectKey: null },
+            partner: null,
+            categories: [],
+          },
+          {
+            id: 'track-2',
+            title: 'Warehouse Dawn',
+            status: 'ATTRIBUTED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-11T00:00:00.000Z'),
+            lyrics: null,
+            releaseYear: null,
+            artworkObjectKey: null,
+            generationPlatform: { slug: 'suno', name: 'Suno', logoObjectKey: null },
+            partner: null,
+            categories: [],
+          },
+        ]),
+      },
+      commissionCampaign: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    const tracks = await service.listCreatorTracks('user-1');
+
+    expect(tracks[0]).toEqual(
+      expect.objectContaining({
+        id: 'track-1',
+        lyrics: 'Verse one\nChorus',
+        releaseYear: 2024,
+        artworkUrl: expect.stringContaining('key=artwork%2Ftrack-1.png'),
+      }),
+    );
+    expect(tracks[1]).toEqual(
+      expect.objectContaining({
+        id: 'track-2',
+        lyrics: null,
+        releaseYear: null,
+        artworkUrl: null,
+      }),
+    );
+    expect(prisma.track.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          lyrics: true,
+          releaseYear: true,
+          artworkObjectKey: true,
+        }),
+      }),
+    );
+  });
+
+  it('returns lyrics, releaseYear, and a signed artworkUrl from getCreatorTrack', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-1',
+            title: 'Neon Pulse',
+            status: 'ATTRIBUTED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-12T00:00:00.000Z'),
+            lyrics: 'verse one\nchorus',
+            releaseYear: 2024,
+            artworkObjectKey: 'artwork/track-1.png',
+            generationPlatform: { slug: 'suno', name: 'Suno', logoObjectKey: null },
+            partner: null,
+            categories: [],
+          },
+        ]),
+      },
+      commissionCampaign: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    const single = await service.getCreatorTrack('user-1', 'track-1');
+    expect(single).toEqual(
+      expect.objectContaining({
+        lyrics: 'verse one\nchorus',
+        releaseYear: 2024,
+        artworkUrl: expect.stringContaining('key=artwork%2Ftrack-1.png'),
       }),
     );
   });

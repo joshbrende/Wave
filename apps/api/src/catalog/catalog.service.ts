@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { LedgerStatus, OutputClass, Role, TrackStatus } from '@prisma/client';
+import { signMediaObjectUrl } from '../media/media-signing';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -28,9 +29,13 @@ type CatalogTrackRecord = {
   aiOrigin: boolean;
   outputClass: OutputClass;
   durationMs: number | null;
+  artworkObjectKey: string | null;
+  lyrics: string | null;
+  releaseYear: number | null;
   generationPlatform: {
     slug: string;
     name: string;
+    logoObjectKey: string | null;
   };
   partner: {
     id: string;
@@ -53,6 +58,9 @@ type CatalogTrackRecord = {
       name: string;
     };
   }>;
+  _count?: {
+    votes: number;
+  };
 };
 
 const DISCOVERABLE_TRACK_STATUSES = [
@@ -69,10 +77,14 @@ const CATALOG_TRACK_SELECT = {
   aiOrigin: true,
   outputClass: true,
   durationMs: true,
+  artworkObjectKey: true,
+  lyrics: true,
+  releaseYear: true,
   generationPlatform: {
     select: {
       slug: true,
       name: true,
+      logoObjectKey: true,
     },
   },
   partner: {
@@ -106,6 +118,11 @@ const CATALOG_TRACK_SELECT = {
       },
     },
   },
+  _count: {
+    select: {
+      votes: true,
+    },
+  },
 } as const;
 
 @Injectable()
@@ -125,6 +142,8 @@ export class CatalogService {
         objectKey: true,
         outputClass: true,
         generationPlatformId: true,
+        artworkObjectKey: true,
+        releaseYear: true,
         generationPlatform: {
           select: {
             slug: true,
@@ -177,6 +196,18 @@ export class CatalogService {
 
     if (track.categories.length === 0) {
       throw new BadRequestException('At least one category is required before publishing');
+    }
+
+    if (!track.artworkObjectKey) {
+      throw new BadRequestException('Cover art is required before publishing');
+    }
+
+    if (
+      track.releaseYear == null ||
+      track.releaseYear < 1000 ||
+      track.releaseYear > 2100
+    ) {
+      throw new BadRequestException('Release year is required before publishing');
     }
 
     const published = await this.prisma.track.update({
@@ -351,6 +382,86 @@ export class CatalogService {
     });
   }
 
+  async updateTrackMetadata(
+    trackId: string,
+    user: PublishingUser,
+    input: { title?: string; lyrics?: string | null; releaseYear?: number | null },
+  ) {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        status: true,
+        creator: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    const isAdmin = user.roles?.includes(Role.ADMIN) ?? false;
+    const isOwner = track.creator?.userId === user.id;
+
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException(
+        'Only the creator owner or an admin can update this track metadata',
+      );
+    }
+
+    const isAttributed = track.status === TrackStatus.ATTRIBUTED;
+    const data: { title?: string; lyrics?: string | null; releaseYear?: number | null } = {};
+
+    if (input.title !== undefined) {
+      if (!isAttributed) {
+        throw new BadRequestException('Title can only be edited before publishing');
+      }
+
+      const normalizedTitle = input.title.trim();
+      if (!normalizedTitle) {
+        throw new BadRequestException('Track title is required');
+      }
+
+      data.title = normalizedTitle;
+    }
+
+    if (input.releaseYear !== undefined) {
+      if (!isAttributed) {
+        throw new BadRequestException('Release year can only be edited before publishing');
+      }
+
+      if (
+        input.releaseYear !== null &&
+        (!Number.isInteger(input.releaseYear) ||
+          input.releaseYear < 1000 ||
+          input.releaseYear > 2100)
+      ) {
+        throw new BadRequestException('Release year must be between 1000 and 2100');
+      }
+
+      data.releaseYear = input.releaseYear;
+    }
+
+    if (input.lyrics !== undefined) {
+      data.lyrics = input.lyrics === '' ? null : input.lyrics;
+    }
+
+    return this.prisma.track.update({
+      where: { id: track.id },
+      data,
+      select: {
+        id: true,
+        title: true,
+        lyrics: true,
+        releaseYear: true,
+      },
+    });
+  }
+
   async listPublishedTracks(input: ListPublishedTracksInput = {}) {
     const where = {
       status: { in: DISCOVERABLE_TRACK_STATUSES },
@@ -382,16 +493,29 @@ export class CatalogService {
   }
 
   listGenerationPlatforms() {
-    return this.prisma.generationPlatform.findMany({
-      where: { active: true, slug: { notIn: ['wave-draft', 'wave-seed'] } },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: {
-        slug: true,
-        name: true,
-        defaultOutputClass: true,
-        sortOrder: true,
-      },
-    });
+    return this.prisma.generationPlatform
+      .findMany({
+        where: { active: true, slug: { notIn: ['wave-draft', 'wave-seed'] } },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        select: {
+          slug: true,
+          name: true,
+          defaultOutputClass: true,
+          sortOrder: true,
+          logoObjectKey: true,
+        },
+      })
+      .then((rows) =>
+        rows.map((row) => ({
+          slug: row.slug,
+          name: row.name,
+          defaultOutputClass: row.defaultOutputClass,
+          sortOrder: row.sortOrder,
+          logoUrl: row.logoObjectKey
+            ? signMediaObjectUrl(row.logoObjectKey, 60 * 60)
+            : null,
+        })),
+      );
   }
 
   async getPublishedTrack(trackId: string) {
@@ -430,10 +554,14 @@ export class CatalogService {
         aiOrigin: true,
         outputClass: true,
         createdAt: true,
+        lyrics: true,
+        releaseYear: true,
+        artworkObjectKey: true,
         generationPlatform: {
           select: {
             slug: true,
             name: true,
+            logoObjectKey: true,
           },
         },
         partner: {
@@ -513,7 +641,18 @@ export class CatalogService {
       aiOrigin: track.aiOrigin,
       outputClass: track.outputClass,
       createdAt: track.createdAt,
-      generationPlatform: track.generationPlatform,
+      lyrics: track.lyrics ?? null,
+      releaseYear: track.releaseYear ?? null,
+      artworkUrl: track.artworkObjectKey
+        ? signMediaObjectUrl(track.artworkObjectKey, 60 * 60)
+        : null,
+      generationPlatform: {
+        slug: track.generationPlatform.slug,
+        name: track.generationPlatform.name,
+        logoUrl: track.generationPlatform.logoObjectKey
+          ? signMediaObjectUrl(track.generationPlatform.logoObjectKey, 60 * 60)
+          : null,
+      },
       partner: track.partner,
       categories: track.categories.map(({ category }) => category),
       audioProfile: track.audioProfile,
@@ -530,44 +669,90 @@ export class CatalogService {
     return track;
   }
 
-  async getCreatorStats(userId: string) {
+  async getCreatorStats(userId: string, trackId?: string) {
+    const emptyStats = {
+      plays7d: 0,
+      trackCount: 0,
+      publishedCount: 0,
+      totalStreams: 0,
+      totalVotes: 0,
+      monthlyListeners: 0,
+    };
+
     const profile = await this.prisma.creatorProfile.findUnique({
       where: { userId },
       select: { id: true },
     });
 
     if (!profile) {
-      return {
-        plays7d: 0,
-        trackCount: 0,
-        publishedCount: 0,
-      };
+      return emptyStats;
     }
 
+    if (trackId) {
+      const owned = await this.prisma.track.findFirst({
+        where: { id: trackId, creatorId: profile.id },
+        select: { id: true },
+      });
+
+      if (!owned) {
+        throw new NotFoundException('Track not found');
+      }
+    }
+
+    const trackWhere = trackId
+      ? { id: trackId, creatorId: profile.id }
+      : { creatorId: profile.id };
+
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const [plays7d, trackCount, publishedCount] = await Promise.all([
-      this.prisma.playEvent.count({
-        where: {
-          counted: true,
-          createdAt: { gte: sevenDaysAgo },
-          track: { creatorId: profile.id },
-        },
-      }),
-      this.prisma.track.count({
-        where: { creatorId: profile.id },
-      }),
-      this.prisma.track.count({
-        where: {
-          creatorId: profile.id,
-          status: TrackStatus.PUBLISHED,
-        },
-      }),
-    ]);
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    const [plays7d, trackCount, publishedCount, totalStreams, totalVotes, monthlyListenerRows] =
+      await Promise.all([
+        this.prisma.playEvent.count({
+          where: {
+            counted: true,
+            createdAt: { gte: sevenDaysAgo },
+            track: trackWhere,
+          },
+        }),
+        this.prisma.track.count({
+          where: trackWhere,
+        }),
+        this.prisma.track.count({
+          where: { ...trackWhere, status: TrackStatus.PUBLISHED },
+        }),
+        this.prisma.playEvent.count({
+          where: {
+            counted: true,
+            track: trackWhere,
+          },
+        }),
+        this.prisma.trackVote.count({
+          where: { track: trackWhere },
+        }),
+        this.prisma.playEvent.groupBy({
+          by: ['userId', 'deviceHash'],
+          where: {
+            counted: true,
+            createdAt: { gte: thirtyDaysAgo },
+            track: trackWhere,
+          },
+        }),
+      ]);
+
+    const monthlyListeners = new Set(
+      monthlyListenerRows
+        .map((row: { userId: string | null; deviceHash: string | null }) => row.userId ?? row.deviceHash)
+        .filter((value: string | null): value is string => Boolean(value)),
+    ).size;
 
     return {
       plays7d,
       trackCount,
       publishedCount,
+      totalStreams,
+      totalVotes,
+      monthlyListeners,
     };
   }
 
@@ -640,9 +825,18 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
     aiOrigin: track.aiOrigin,
     outputClass: track.outputClass,
     durationMs: track.durationMs,
+    artworkUrl: track.artworkObjectKey
+      ? signMediaObjectUrl(track.artworkObjectKey, 60 * 60)
+      : null,
+    lyrics: track.lyrics ?? null,
+    releaseYear: track.releaseYear ?? null,
+    voteCount: track._count?.votes ?? 0,
     generationPlatform: {
       slug: track.generationPlatform.slug,
       name: track.generationPlatform.name,
+      logoUrl: track.generationPlatform.logoObjectKey
+        ? signMediaObjectUrl(track.generationPlatform.logoObjectKey, 60 * 60)
+        : null,
     },
     partner: track.partner
       ? {

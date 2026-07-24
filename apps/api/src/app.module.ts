@@ -7,6 +7,7 @@ import { CatalogModule } from './catalog/catalog.module';
 import { ChartsModule } from './charts/charts.module';
 import { ClaimsModule } from './claims/claims.module';
 import { CommissioningModule } from './commissioning/commissioning.module';
+import { CreatorModule } from './creator/creator.module';
 import { HealthController } from './health/health.controller';
 import { IdentityModule } from './identity/identity.module';
 import { ListenerModule } from './listener/listener.module';
@@ -39,6 +40,7 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
     ChartsModule,
     ClaimsModule,
     CommissioningModule,
+    CreatorModule,
     AdminModule,
     IdentityModule,
     ListenerModule,

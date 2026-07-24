@@ -3,6 +3,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AudioProfilePanel } from '@/src/components/AudioProfilePanel';
 import { ReleaseForm } from '@/src/components/ReleaseForm';
+import { ShareStatsPanel } from '@/src/components/ShareStatsPanel';
 import { ShareTrackButton } from '@/src/components/ShareTrackButton';
 import type { Category, GenerationPlatform } from '@/src/lib/api';
 import type { CreatorStats, CreatorTrack } from '@/src/lib/server-api';
@@ -64,6 +65,8 @@ export function CreatorTrackDetail({
           </CardContent>
         </Card>
       ) : null}
+
+      {stats ? <ShareStatsPanel scope="track" trackId={track.id} /> : null}
 
       {isLive ? (
         <Card className="shadow-sm">

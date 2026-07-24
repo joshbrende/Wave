@@ -1,0 +1,71 @@
+# Opt-in dual-API load-balancing stack (Caddy + api-a/api-b + Postgres + Redis).
+# From repo root:
+#   docker compose -f deploy/lb/docker-compose.yml up --build
+#
+# Host ports avoid clash with day-to-day wavelength-pg (:5432) / wavelength-redis (:6380):
+#   Caddy 3000, Postgres 5433, Redis 6381
+
+services:
+  postgres:
+    image: postgres:16
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: wave
+      POSTGRES_PASSWORD: wave
+      POSTGRES_DB: wavelength
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wave -d wavelength"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6381:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api-a: &api
+    build:
+      context: ../..
+      dockerfile: deploy/lb/Dockerfile.api
+    env_file:
+      - .env
+    environment: &api_env
+      PORT: "3000"
+      DATABASE_URL: postgresql://wave:wave@postgres:5432/wavelength
+      REDIS_URL: redis://redis:6379
+      REQUIRE_REDIS: "true"
+      WAVE_INSTANCE_HEADER: "true"
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:3000}
+      AUDIO_ANALYZER: stub
+      AUDIO_ANALYZER_ALLOW_STUB: "1"
+      PAYMENT_PROVIDER: stub
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api-b:
+    <<: *api
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "3000:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - api-a
+      - api-b
+
+volumes:
+  pgdata:

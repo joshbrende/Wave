@@ -40,14 +40,24 @@ const localCounters = new Map<string, Counter>();
 export const RateLimit = (metadata: RateLimitMetadata) =>
   SetMetadata(RATE_LIMIT, metadata);
 
+function requireRedisEnabled(
+  config?: ConfigService,
+): boolean {
+  const fromConfig = config?.get<string>('REQUIRE_REDIS');
+  const value = fromConfig ?? process.env.REQUIRE_REDIS;
+  return value === 'true';
+}
+
 @Injectable()
 export class RateLimitGuard implements CanActivate, OnModuleDestroy {
   private readonly redis: Redis | undefined;
+  private readonly requireRedis: boolean;
 
   constructor(
     private readonly reflector: Reflector,
     config?: ConfigService,
   ) {
+    this.requireRedis = requireRedisEnabled(config);
     const redisUrl = config?.get<string>('REDIS_URL') ?? process.env.REDIS_URL;
     if (redisUrl) {
       this.redis = new Redis(redisUrl, {
@@ -95,8 +105,21 @@ export class RateLimitGuard implements CanActivate, OnModuleDestroy {
 
         return count;
       } catch {
+        if (this.requireRedis) {
+          throw new HttpException(
+            'Rate limit store unavailable',
+            HttpStatus.SERVICE_UNAVAILABLE,
+          );
+        }
         return this.incrementLocal(key, windowSec);
       }
+    }
+
+    if (this.requireRedis) {
+      throw new HttpException(
+        'Rate limit store unavailable',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
     }
 
     return this.incrementLocal(key, windowSec);

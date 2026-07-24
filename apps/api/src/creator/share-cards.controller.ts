@@ -9,6 +9,7 @@ import {
 import { IsIn, IsOptional, IsString } from 'class-validator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
+import { RateLimit } from '../trust/rate-limit.guard';
 import {
   ShareCardsService,
   type ShareMetric,
@@ -41,6 +42,7 @@ export class ShareCardsController {
   constructor(private readonly shareCards: ShareCardsService) {}
 
   @Post('share-cards')
+  @RateLimit({ limit: 10, windowSec: 60, keyPrefix: 'creator:share-cards' })
   async create(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Body() body: ShareCardDto,

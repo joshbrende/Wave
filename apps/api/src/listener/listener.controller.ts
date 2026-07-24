@@ -12,6 +12,7 @@ import { Type } from 'class-transformer';
 import { IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
+import { RateLimit } from '../trust/rate-limit.guard';
 import { ListenerService } from './listener.service';
 
 type CurrentUserPayload = {
@@ -51,6 +52,7 @@ export class ListenerController {
   ) {}
 
   @Post('saves')
+  @RateLimit({ limit: 60, windowSec: 60, keyPrefix: 'listener:saves' })
   toggleSave(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Body() body: ToggleSaveDto,
@@ -64,6 +66,7 @@ export class ListenerController {
   }
 
   @Post('ratings')
+  @RateLimit({ limit: 60, windowSec: 60, keyPrefix: 'listener:ratings' })
   rateTrack(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Body() body: RateTrackDto,
@@ -73,6 +76,7 @@ export class ListenerController {
   }
 
   @Post('follows')
+  @RateLimit({ limit: 60, windowSec: 60, keyPrefix: 'listener:follows' })
   toggleFollow(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Body() body: ToggleFollowDto,

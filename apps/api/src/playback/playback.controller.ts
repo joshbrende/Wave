@@ -49,6 +49,7 @@ export class PlaybackController {
   constructor(private readonly playback: PlaybackService) {}
 
   @Post('sessions')
+  @RateLimit({ limit: 30, windowSec: 60, keyPrefix: 'playback:sessions' })
   createSession(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Body() body: CreatePlaybackSessionDto,

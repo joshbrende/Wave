@@ -1,4 +1,4 @@
-import { createApiClient } from '../src/api/client';
+import { ApiHttpError, createApiClient } from '../src/api/client';
 
 const fetchMock = jest.fn();
 
@@ -67,5 +67,48 @@ describe('createApiClient', () => {
     });
 
     await expect(api('/v1/listener/saves')).rejects.toThrow('Listener role required');
+  });
+
+  test('throws ApiHttpError with status 429 and friendly fallback', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 429,
+      statusText: '',
+      text: async () => '',
+    });
+
+    const api = createApiClient({
+      baseUrl: 'https://api.example.test',
+      getToken: async () => 'listener-token',
+    });
+
+    const err = await api('/v1/listener/shares').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiHttpError);
+    expect(err).toMatchObject({
+      name: 'ApiHttpError',
+      status: 429,
+      message: 'Rate limit exceeded. Try again shortly.',
+    });
+  });
+
+  test('keeps API 429 message when present', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 429,
+      statusText: 'Too Many Requests',
+      text: async () => JSON.stringify({ message: 'Rate limit exceeded' }),
+    });
+
+    const api = createApiClient({
+      baseUrl: 'https://api.example.test',
+      getToken: async () => 'listener-token',
+    });
+
+    const err = await api('/v1/commission/campaigns/c1/votes').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiHttpError);
+    expect(err).toMatchObject({
+      status: 429,
+      message: 'Rate limit exceeded',
+    });
   });
 });

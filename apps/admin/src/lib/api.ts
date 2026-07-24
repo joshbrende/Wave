@@ -48,7 +48,11 @@ export function createApiClient(opts: ApiClientOptions) {
 
     if (!res.ok) {
       const body = await res.text();
-      throw new Error(parseErrorMessage(body, res.statusText));
+      const message = parseErrorMessage(body, res.statusText);
+      if (res.status === 429) {
+        throw new Error(message || 'Rate limit exceeded. Try again shortly.');
+      }
+      throw new Error(message);
     }
 
     if (res.status === 204) {

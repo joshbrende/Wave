@@ -30,7 +30,7 @@ Phase 3 commissioning: admin opens campaigns, listeners vote and boost, winner s
 - Node.js 20 or newer
 - npm
 - Postgres
-- Redis is optional. Setting `REDIS_URL` enables BullMQ queues; without it, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests.
+- Redis is optional. Setting `REDIS_URL` enables BullMQ queues; without it, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests. Trust rate-limit coverage (global + route families, `RATE_LIMIT_MULTIPLIER` / `RATE_LIMIT_DISABLED`) is specified in [`docs/superpowers/specs/2026-07-24-rate-limiting-coverage-design.md`](docs/superpowers/specs/2026-07-24-rate-limiting-coverage-design.md).
 - Clerk project credentials for authenticated endpoints.
 
 ## Environment

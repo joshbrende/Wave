@@ -8,6 +8,16 @@ type ApiErrorBody = {
   error?: string;
 };
 
+export class ApiHttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiHttpError';
+  }
+}
+
 function normalizeBaseUrl(baseUrl: string) {
   return baseUrl.replace(/\/$/, '');
 }
@@ -48,7 +58,11 @@ export function createApiClient(opts: ApiClientOptions) {
 
     if (!res.ok) {
       const body = await res.text();
-      throw new Error(parseErrorMessage(body, res.statusText));
+      const message = parseErrorMessage(body, res.statusText);
+      throw new ApiHttpError(
+        res.status === 429 ? message || 'Rate limit exceeded. Try again shortly.' : message,
+        res.status,
+      );
     }
 
     if (res.status === 204) {

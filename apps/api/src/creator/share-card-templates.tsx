@@ -13,7 +13,6 @@
 export const WAVE_DARK = '#0A0810';
 export const WAVE_PURPLE = '#C44DFF';
 export const WAVE_WHITE = '#FFFFFF';
-export const WAVE_MUTED = '#B7A8C9';
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -201,7 +200,7 @@ export function trackSpotlightTemplate({ metric, value, title }: ShareCardInput)
                     display: 'flex',
                     marginLeft: 20,
                     marginBottom: 14,
-                    color: WAVE_MUTED,
+                    color: WAVE_WHITE,
                     fontSize: 28,
                     fontWeight: 700,
                     letterSpacing: 4,

@@ -3,6 +3,6 @@
 		lb_policy round_robin
 		health_uri /v1/ready
 		health_interval 5s
-		health_timeout 2s
+		health_timeout 5s
 	}
 }

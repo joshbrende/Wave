@@ -15,8 +15,10 @@ export class HealthService {
   ) {}
 
   async checkReady(): Promise<{ ready: boolean; checks: ReadyChecks }> {
-    const postgres = await this.checkPostgres();
-    const redis = await this.checkRedis();
+    const [postgres, redis] = await Promise.all([
+      this.checkPostgres(),
+      this.checkRedis(),
+    ]);
     const ready = postgres === 'ok' && (redis === 'ok' || redis === 'skipped');
     return { ready, checks: { postgres, redis } };
   }

@@ -357,7 +357,8 @@ export default function TrackPlayerScreen() {
     track && isDemoTrackId(track.id) ? getDemoTrack(track.id)?.artwork : undefined;
   const artwork =
     demoArt ??
-    (track && 'artwork' in track ? (track as DemoTrack).artwork : undefined);
+    (track && 'artwork' in track ? (track as DemoTrack).artwork : undefined) ??
+    (track?.artworkUrl ? { uri: track.artworkUrl } : undefined);
   const remainingMs = durationMs ? Math.max(0, durationMs - progressMs) : null;
   const lyrics =
     track && 'lyrics' in track ? (track.lyrics as string | null | undefined) : undefined;

@@ -50,6 +50,12 @@ type SetTrackCategoriesDto = {
   categorySlugs?: string[];
 };
 
+type UpdateTrackMetadataDto = {
+  title?: string;
+  lyrics?: string | null;
+  releaseYear?: number | null;
+};
+
 @Controller('catalog')
 export class CatalogController {
   constructor(
@@ -152,6 +158,24 @@ export class CatalogController {
         generationPlatform: body.generationPlatform,
       },
     );
+  }
+
+  @Patch('tracks/:id/metadata')
+  @UseGuards(ClerkAuthGuard)
+  updateMetadata(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: UpdateTrackMetadataDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.catalog.updateTrackMetadata(trackId, { id: user.id, roles: user.roles }, {
+      title: body.title,
+      lyrics: body.lyrics,
+      releaseYear: body.releaseYear,
+    });
   }
 
   @Put('tracks/:id/categories')

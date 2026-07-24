@@ -28,6 +28,8 @@ type CatalogTrackRecord = {
   aiOrigin: boolean;
   outputClass: OutputClass;
   durationMs: number | null;
+  lyrics: string | null;
+  releaseYear: number | null;
   generationPlatform: {
     slug: string;
     name: string;
@@ -53,6 +55,9 @@ type CatalogTrackRecord = {
       name: string;
     };
   }>;
+  _count?: {
+    votes: number;
+  };
 };
 
 const DISCOVERABLE_TRACK_STATUSES = [
@@ -69,6 +74,8 @@ const CATALOG_TRACK_SELECT = {
   aiOrigin: true,
   outputClass: true,
   durationMs: true,
+  lyrics: true,
+  releaseYear: true,
   generationPlatform: {
     select: {
       slug: true,
@@ -106,6 +113,11 @@ const CATALOG_TRACK_SELECT = {
       },
     },
   },
+  _count: {
+    select: {
+      votes: true,
+    },
+  },
 } as const;
 
 @Injectable()
@@ -125,6 +137,8 @@ export class CatalogService {
         objectKey: true,
         outputClass: true,
         generationPlatformId: true,
+        artworkObjectKey: true,
+        releaseYear: true,
         generationPlatform: {
           select: {
             slug: true,
@@ -177,6 +191,18 @@ export class CatalogService {
 
     if (track.categories.length === 0) {
       throw new BadRequestException('At least one category is required before publishing');
+    }
+
+    if (!track.artworkObjectKey) {
+      throw new BadRequestException('Cover art is required before publishing');
+    }
+
+    if (
+      track.releaseYear == null ||
+      track.releaseYear < 1000 ||
+      track.releaseYear > 2100
+    ) {
+      throw new BadRequestException('Release year is required before publishing');
     }
 
     const published = await this.prisma.track.update({
@@ -347,6 +373,86 @@ export class CatalogService {
             name: true,
           },
         },
+      },
+    });
+  }
+
+  async updateTrackMetadata(
+    trackId: string,
+    user: PublishingUser,
+    input: { title?: string; lyrics?: string | null; releaseYear?: number | null },
+  ) {
+    const track = await this.prisma.track.findUnique({
+      where: { id: trackId },
+      select: {
+        id: true,
+        status: true,
+        creator: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Track not found');
+    }
+
+    const isAdmin = user.roles?.includes(Role.ADMIN) ?? false;
+    const isOwner = track.creator?.userId === user.id;
+
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException(
+        'Only the creator owner or an admin can update this track metadata',
+      );
+    }
+
+    const isAttributed = track.status === TrackStatus.ATTRIBUTED;
+    const data: { title?: string; lyrics?: string | null; releaseYear?: number | null } = {};
+
+    if (input.title !== undefined) {
+      if (!isAttributed) {
+        throw new BadRequestException('Title can only be edited before publishing');
+      }
+
+      const normalizedTitle = input.title.trim();
+      if (!normalizedTitle) {
+        throw new BadRequestException('Track title is required');
+      }
+
+      data.title = normalizedTitle;
+    }
+
+    if (input.releaseYear !== undefined) {
+      if (!isAttributed) {
+        throw new BadRequestException('Release year can only be edited before publishing');
+      }
+
+      if (
+        input.releaseYear !== null &&
+        (!Number.isInteger(input.releaseYear) ||
+          input.releaseYear < 1000 ||
+          input.releaseYear > 2100)
+      ) {
+        throw new BadRequestException('Release year must be between 1000 and 2100');
+      }
+
+      data.releaseYear = input.releaseYear;
+    }
+
+    if (input.lyrics !== undefined) {
+      data.lyrics = input.lyrics === '' ? null : input.lyrics;
+    }
+
+    return this.prisma.track.update({
+      where: { id: track.id },
+      data,
+      select: {
+        id: true,
+        title: true,
+        lyrics: true,
+        releaseYear: true,
       },
     });
   }
@@ -640,6 +746,9 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
     aiOrigin: track.aiOrigin,
     outputClass: track.outputClass,
     durationMs: track.durationMs,
+    lyrics: track.lyrics ?? null,
+    releaseYear: track.releaseYear ?? null,
+    voteCount: track._count?.votes ?? 0,
     generationPlatform: {
       slug: track.generationPlatform.slug,
       name: track.generationPlatform.name,

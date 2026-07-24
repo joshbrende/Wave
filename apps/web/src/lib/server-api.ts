@@ -38,6 +38,9 @@ export function getApiBaseUrl() {
   return process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 }
 
+// Authenticated creator/admin BFF: always no-store so mutations show fresh state.
+// Public catalog/chart GETs may be Nest-cached (see response-caching design); this client
+// is not used for those paths.
 export async function createServerApiClient() {
   const { getToken } = await auth();
 

@@ -2,6 +2,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import { useMemo } from 'react';
 
 import { createApiClient } from './client';
+import { getOrRevalidate } from './swr';
 
 export type Api = ReturnType<typeof createApiClient>;
 
@@ -139,9 +140,22 @@ export function useListenerApi() {
 export function createListenerApi(api: Api) {
   return {
     getMe: () => api<ListenerProfile | null>('/v1/me'),
-    getGlobalChart: () => api<ChartResponse>('/v1/charts/global'),
-    listCategories: () => api<CatalogCategory[]>('/v1/catalog/categories'),
-    listCatalogTracks: (query: CatalogTracksQuery = {}) => api<CatalogTrack[]>(buildCatalogTracksPath(query)),
+    getGlobalChart: () =>
+      getOrRevalidate('charts:global', () => api<ChartResponse>('/v1/charts/global'), {
+        softTtlMs: 30_000,
+        hardTtlMs: 120_000,
+      }),
+    listCategories: () =>
+      getOrRevalidate('catalog:categories', () => api<CatalogCategory[]>('/v1/catalog/categories'), {
+        softTtlMs: 60_000,
+        hardTtlMs: 300_000,
+      }),
+    listCatalogTracks: (query: CatalogTracksQuery = {}) =>
+      getOrRevalidate(
+        `catalog:tracks:${stableQuery(query)}`,
+        () => api<CatalogTrack[]>(buildCatalogTracksPath(query)),
+        { softTtlMs: 30_000, hardTtlMs: 120_000 },
+      ),
     getTrack: (trackId: string) => api<CatalogTrack>(`/v1/catalog/tracks/${encodeURIComponent(trackId)}`),
     createPlaybackSession: (trackId: string) =>
       api<PlaybackSession>('/v1/playback/sessions', postJson({ trackId })),
@@ -198,6 +212,24 @@ function buildCatalogTracksPath(query: CatalogTracksQuery) {
 
   const qs = params.toString();
   return `/v1/catalog/tracks${qs ? `?${qs}` : ''}`;
+}
+
+function stableQuery(query: CatalogTracksQuery): string {
+  const parts: string[] = [];
+
+  if (query.category != null && query.category !== '') {
+    parts.push(`category=${encodeURIComponent(query.category)}`);
+  }
+
+  if (query.q?.trim()) {
+    parts.push(`q=${encodeURIComponent(query.q.trim())}`);
+  }
+
+  if (query.limit != null) {
+    parts.push(`limit=${encodeURIComponent(String(query.limit))}`);
+  }
+
+  return parts.join('&');
 }
 
 function postJson(body: unknown): RequestInit {

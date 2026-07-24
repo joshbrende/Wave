@@ -4,10 +4,12 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { OutputClass, Role, TrackStatus } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { CacheService } from '../cache/cache.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OBJECT_STORAGE, ObjectStoragePort } from '../media/ports/object-storage.port';
 import { THREAT_SCAN, ThreatScanPort } from '../media/ports/threat-scan.port';
@@ -58,6 +60,7 @@ export class CatalogUploadService {
     private readonly prisma: PrismaService,
     @Inject(OBJECT_STORAGE) private readonly objectStorage: ObjectStoragePort,
     @Inject(THREAT_SCAN) private readonly threatScan: ThreatScanPort,
+    @Optional() private readonly cache?: CacheService,
   ) {}
 
   async uploadIntent(user: UploadUser, input: UploadIntentInput) {
@@ -224,11 +227,19 @@ export class CatalogUploadService {
       throw new BadRequestException('Uploaded artwork was not found');
     }
 
-    return this.prisma.track.update({
+    const updated = await this.prisma.track.update({
       where: { id: track.id },
       data: { artworkObjectKey: objectKey },
       select: { id: true, artworkObjectKey: true, status: true },
     });
+
+    await this.cache?.invalidateTags([
+      'catalog',
+      `catalog:track:${track.id}`,
+      'catalog:list',
+    ]);
+
+    return updated;
   }
 
   private async findTrackForArtwork(trackId: string): Promise<TrackForArtwork> {

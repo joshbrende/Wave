@@ -3,6 +3,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
 import { AdminModule } from './admin/admin.module';
 import { BillingModule } from './billing/billing.module';
+import { CacheModule } from './cache/cache.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { ChartsModule } from './charts/charts.module';
 import { ClaimsModule } from './claims/claims.module';
@@ -35,6 +36,7 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
           }),
         ]
       : []),
+    CacheModule,
     BillingModule,
     CatalogModule,
     ChartsModule,

@@ -1,5 +1,6 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { Prisma, TrackStatus } from '@prisma/client';
+import { CacheService } from '../cache/cache.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AbuseIpService } from '../trust/abuse-ip.service';
 
@@ -21,6 +22,7 @@ export class PartnersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly abuseIp?: AbuseIpService,
+    @Optional() private readonly cache?: CacheService,
   ) {}
 
   async ingest(
@@ -97,6 +99,8 @@ export class PartnersService {
         },
       });
 
+      await this.cache?.invalidateTags(['catalog', 'catalog:list']);
+
       return {
         trackId: track.id,
         status: track.status,
@@ -116,6 +120,7 @@ export class PartnersService {
         });
 
         if (racedTrack) {
+          await this.cache?.invalidateTags(['catalog', 'catalog:list']);
           return {
             trackId: racedTrack.id,
             status: racedTrack.status,

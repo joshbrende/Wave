@@ -3,8 +3,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { LedgerStatus, OutputClass, Role, TrackStatus } from '@prisma/client';
+import { CacheService } from '../cache/cache.service';
 import { signMediaObjectUrl } from '../media/media-signing';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -130,6 +132,7 @@ export class CatalogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly cache?: CacheService,
   ) {}
 
   async publishTrack(trackId: string, user: PublishingUser) {
@@ -227,6 +230,8 @@ export class CatalogService {
       type: 'track.published',
       trackId: track.id,
     });
+
+    await this.invalidateCatalogTrack(track.id);
 
     return published;
   }
@@ -363,7 +368,7 @@ export class CatalogService {
       throw new NotFoundException('Generation platform not found');
     }
 
-    return this.prisma.track.update({
+    const updated = await this.prisma.track.update({
       where: { id: track.id },
       data: {
         outputClass: input.outputClass,
@@ -380,6 +385,10 @@ export class CatalogService {
         },
       },
     });
+
+    await this.invalidateCatalogTrack(track.id);
+
+    return updated;
   }
 
   async updateTrackMetadata(
@@ -450,7 +459,7 @@ export class CatalogService {
       data.lyrics = input.lyrics === '' ? null : input.lyrics;
     }
 
-    return this.prisma.track.update({
+    const updated = await this.prisma.track.update({
       where: { id: track.id },
       data,
       select: {
@@ -460,6 +469,18 @@ export class CatalogService {
         releaseYear: true,
       },
     });
+
+    await this.invalidateCatalogTrack(track.id);
+
+    return updated;
+  }
+
+  private async invalidateCatalogTrack(trackId: string) {
+    await this.cache?.invalidateTags([
+      'catalog',
+      `catalog:track:${trackId}`,
+      'catalog:list',
+    ]);
   }
 
   async listPublishedTracks(input: ListPublishedTracksInput = {}) {

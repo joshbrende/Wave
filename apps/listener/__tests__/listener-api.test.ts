@@ -3,12 +3,14 @@ import {
   makePlaybackEventBody,
   shouldShowCommissionBadge,
 } from '../src/api/listener';
+import { clearSwrCacheForTests } from '../src/api/swr';
 
 const api = jest.fn();
 
 describe('createListenerApi', () => {
   beforeEach(() => {
     api.mockReset();
+    clearSwrCacheForTests();
   });
 
   test('fetches browse catalog with selected category and search query', async () => {

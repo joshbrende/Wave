@@ -3,9 +3,11 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Role, TrackStatus } from '@prisma/client';
 import { PayoutLedgerService } from '../billing/payout-ledger.service';
+import { CacheService } from '../cache/cache.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -47,6 +49,7 @@ export class CommissioningService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly ledger: PayoutLedgerService,
+    @Optional() private readonly cache?: CacheService,
   ) {}
 
   async createCampaign(input: {
@@ -101,6 +104,8 @@ export class CommissioningService {
       campaignId: campaign.id,
     });
 
+    await this.invalidateCommissionPublic(campaign.id);
+
     return this.toPublicDto(campaign);
   }
 
@@ -129,6 +134,8 @@ export class CommissioningService {
       },
       include: CAMPAIGN_INCLUDE,
     });
+
+    await this.invalidateCommissionPublic(campaignId);
 
     return this.toAdminDto(updated);
   }
@@ -290,6 +297,8 @@ export class CommissioningService {
         include: CAMPAIGN_INCLUDE,
       });
 
+      await this.invalidateCommissionPublic(campaignId);
+
       return this.toAdminDto(voided);
     }
 
@@ -320,6 +329,8 @@ export class CommissioningService {
         include: CAMPAIGN_INCLUDE,
       });
 
+      await this.invalidateCommissionPublic(campaignId);
+
       return this.toAdminDto(voided);
     }
 
@@ -331,6 +342,8 @@ export class CommissioningService {
       },
       include: CAMPAIGN_INCLUDE,
     });
+
+    await this.invalidateCommissionPublic(campaignId);
 
     return this.toAdminDto(updated);
   }
@@ -366,6 +379,8 @@ export class CommissioningService {
       data: { preCommitted },
     });
 
+    await this.invalidateCommissionPublic(campaignId);
+
     return this.getAdminCampaign(campaignId);
   }
 
@@ -386,6 +401,8 @@ export class CommissioningService {
       where: { id: campaign.trackId },
       data: { status: TrackStatus.COMMISSIONED },
     });
+
+    await this.invalidateCommissionPublic(campaignId);
 
     return this.toAdminDto(updated);
   }
@@ -415,6 +432,8 @@ export class CommissioningService {
       },
       include: CAMPAIGN_INCLUDE,
     });
+
+    await this.invalidateCommissionPublic(campaignId);
 
     return this.toAdminDto(voided);
   }
@@ -490,10 +509,19 @@ export class CommissioningService {
       );
     }
 
+    await this.invalidateCommissionPublic(campaignId);
+
     return {
       release: release.createdRelease,
       campaign: this.toPublicDto(release.releasedCampaign, true),
     };
+  }
+
+  private async invalidateCommissionPublic(campaignId: string) {
+    await this.cache?.invalidateTags([
+      'commission:public',
+      `commission:${campaignId}`,
+    ]);
   }
 
   private assertShortlistSize(shortlist: ShortlistInput[]) {

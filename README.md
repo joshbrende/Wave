@@ -30,7 +30,7 @@ Phase 3 commissioning: admin opens campaigns, listeners vote and boost, winner s
 - Node.js 20 or newer
 - npm
 - Postgres
-- Redis is optional. Setting `REDIS_URL` enables BullMQ queues; without it, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests.
+- Redis is optional. Setting `REDIS_URL` enables BullMQ queues; without it, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests. The same Redis instance (when set) also backs Nest response-cache tag invalidation for public catalog/chart GETs — see [`docs/superpowers/specs/2026-07-24-response-caching-design.md`](docs/superpowers/specs/2026-07-24-response-caching-design.md).
 - Clerk project credentials for authenticated endpoints.
 
 ## Environment
@@ -41,8 +41,12 @@ Create `apps/api/.env` or a repo-root `.env`.
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/wavelength"
 PORT=3000
 
-# Optional Redis/BullMQ/rate-limit/chart-freeze backend
-REDIS_URL="redis://localhost:6379"
+# Optional Redis/BullMQ/rate-limit/chart-freeze/response-cache backend
+REDIS_URL="redis://localhost:6380"
+
+# Response cache (public GET JSON — catalog, charts, commission ballot)
+# CACHE_TTL_MULTIPLIER=1
+# CACHE_DISABLED=true
 
 # Clerk auth (free Clerk account works internationally — required for votes/saves)
 CLERK_SECRET_KEY="sk_test_..."

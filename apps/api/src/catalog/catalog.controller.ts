@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { OutputClass, Role } from '@prisma/client';
+import { CacheResponse } from '../cache/cache.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
 import { CatalogService } from './catalog.service';
@@ -73,16 +74,19 @@ export class CatalogController {
   ) {}
 
   @Get('categories')
+  @CacheResponse({ ttlSec: 60, tags: ['catalog', 'catalog:categories'] })
   listCategories() {
     return this.categories.list();
   }
 
   @Get('platforms')
+  @CacheResponse({ ttlSec: 60, tags: ['catalog', 'catalog:platforms'] })
   listPlatforms() {
     return this.catalog.listGenerationPlatforms();
   }
 
   @Get('tracks')
+  @CacheResponse({ ttlSec: 30, tags: ['catalog', 'catalog:list'] })
   listTracks(@Query() query: CatalogTracksQuery) {
     return this.catalog.listPublishedTracks({
       category: query.category,
@@ -94,6 +98,7 @@ export class CatalogController {
   }
 
   @Get('tracks/:id')
+  @CacheResponse({ ttlSec: 30, tags: ['catalog', 'catalog:track:{id}'] })
   getTrack(@Param('id') trackId: string) {
     return this.catalog.getPublishedTrack(trackId);
   }

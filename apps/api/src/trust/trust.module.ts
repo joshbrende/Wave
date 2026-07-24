@@ -5,11 +5,13 @@ import { AbuseIpDbAdapter } from './adapters/abuseipdb.adapter';
 import { NoopAbuseIpAdapter } from './adapters/noop-abuse-ip.adapter';
 import { ABUSE_IP } from './ports/abuse-ip.port';
 import { RateLimitGuard } from './rate-limit.guard';
+import { RateLimitService } from './rate-limit.service';
 
 @Module({
   imports: [ConfigModule],
   providers: [
     AbuseIpService,
+    RateLimitService,
     RateLimitGuard,
     {
       provide: ABUSE_IP,
@@ -26,6 +28,6 @@ import { RateLimitGuard } from './rate-limit.guard';
       },
     },
   ],
-  exports: [AbuseIpService, RateLimitGuard],
+  exports: [AbuseIpService, RateLimitGuard, RateLimitService],
 })
 export class TrustModule {}

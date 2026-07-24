@@ -42,7 +42,7 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/wavelength"
 PORT=3000
 
 # Optional Redis/BullMQ/rate-limit/chart-freeze/response-cache backend
-REDIS_URL="redis://localhost:6379"
+REDIS_URL="redis://localhost:6380"
 
 # Response cache (public GET JSON — catalog, charts, commission ballot)
 # CACHE_TTL_MULTIPLIER=1

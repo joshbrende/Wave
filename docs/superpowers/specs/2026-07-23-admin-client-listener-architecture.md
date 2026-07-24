@@ -181,7 +181,7 @@ Listeners use **public** commission routes under `/commission/campaigns` (vote/b
 | **CORS / origin** | Nest CORS locked to `CORS_ORIGINS` or local web/admin defaults (`:3001`, `:3002`) |
 | **Offline listening** | Phase 5+ — in-app DRM cache only; see `2026-07-23-offline-listening-design.md` |
 
-Threat posture still owns rate limits / chart freeze / vote integrity in `trust` module — Admin is the **operator** of freeze/recompute, not a bypass of listener rate limits. Full route coverage matrix: [`2026-07-24-rate-limiting-coverage-design.md`](./2026-07-24-rate-limiting-coverage-design.md).
+Threat posture still owns rate limits / chart freeze / vote integrity in `trust` module — Admin is the **operator** of freeze/recompute, not a bypass of listener rate limits. Full route coverage matrix: [`2026-07-24-rate-limiting-coverage-design.md`](./2026-07-24-rate-limiting-coverage-design.md). Shared read performance (Redis response cache + Listener SWR): [`2026-07-24-response-caching-design.md`](./2026-07-24-response-caching-design.md).
 
 ### 2.5 Database (Admin-relevant)
 

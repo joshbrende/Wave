@@ -46,6 +46,11 @@ type ConfirmUploadDto = {
   title?: string;
 };
 
+type ArtworkIntentDto = {
+  contentType?: string;
+  byteSize?: number;
+};
+
 type SetTrackCategoriesDto = {
   categorySlugs?: string[];
 };
@@ -133,6 +138,41 @@ export class CatalogController {
       { id: user.id, roles: user.roles },
       { title: body.title },
     );
+  }
+
+  @Post('tracks/:id/artwork-intent')
+  @UseGuards(ClerkAuthGuard)
+  artworkIntent(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Body() body: ArtworkIntentDto,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    if (!body.contentType) {
+      throw new BadRequestException('contentType is required');
+    }
+
+    return this.uploads.artworkIntent(
+      { id: user.id, roles: user.roles },
+      trackId,
+      { contentType: body.contentType, byteSize: body.byteSize },
+    );
+  }
+
+  @Post('tracks/:id/confirm-artwork')
+  @UseGuards(ClerkAuthGuard)
+  confirmArtwork(
+    @Param('id') trackId: string,
+    @CurrentUser() user: CurrentUserPayload | undefined,
+  ) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.uploads.confirmArtwork(trackId, { id: user.id, roles: user.roles });
   }
 
   @Patch('tracks/:id/characteristics')

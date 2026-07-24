@@ -69,6 +69,82 @@ Expect **two** distinct `X-Wave-Instance` values (container hostnames for `api-a
 
 Listener / Admin / Web: set `EXPO_PUBLIC_API_URL` / `NEXT_PUBLIC_API_URL` to `http://localhost:3000` and confirm catalog browse + signed media play through the LB host.
 
-## Fly.io
+## Fly.io (production LB profile)
 
-Production Fly scale / `fly.toml.example` runbook is **Task 4** (see `docs/superpowers/plans/2026-07-24-load-balancing.md`). Shape reminder: shared Postgres + Redis, `REQUIRE_REDIS=true`, health check `/v1/ready`, `fly scale count 2`, no session affinity, `API_PUBLIC_URL` = public Fly origin.
+Multi-machine deploy behind Fly’s HTTP service — same shape as local Compose: **shared Postgres + Redis**, **no sticky sessions**, surfaces hit **one public origin**.
+
+Copy `fly.toml.example` → `fly.toml`, replace `wave-api-CHANGEME`, and deploy from the **repo root** so `deploy/lb/Dockerfile.api` resolves.
+
+### 1. Provision Postgres + Redis
+
+Use Fly Postgres, Upstash Redis on Fly, or managed providers reachable from your app region. You need a single shared `DATABASE_URL` and `REDIS_URL` for all API machines.
+
+### 2. Set secrets and env
+
+Never commit secrets. Example (adjust names/values):
+
+```bash
+fly secrets set \
+  DATABASE_URL="postgresql://..." \
+  REDIS_URL="redis://..." \
+  CLERK_SECRET_KEY="sk_..." \
+  CLERK_PUBLISHABLE_KEY="pk_..." \
+  API_PUBLIC_URL="https://<app>.fly.dev"
+```
+
+Also set non-secret env in `fly.toml` or `fly secrets set`:
+
+| Variable | Value |
+|----------|--------|
+| `REQUIRE_REDIS` | `true` |
+| `NODE_ENV` | `production` |
+| `API_PUBLIC_URL` | `https://<app>.fly.dev` (LB public origin for signed media) |
+
+Run **one-shot** migrations before or right after first deploy (not on every machine boot):
+
+```bash
+fly ssh console -C "npx prisma migrate deploy"
+```
+
+Optional seed (non-prod only): `fly ssh console -C "npx prisma db seed"`.
+
+### 3. Health check `/v1/ready`
+
+Configure Fly’s HTTP service check to `GET /v1/ready` (expect **200** when Postgres + Redis are up). `fly.toml.example` includes a `[[http_service.checks]]` block; if Fly’s TOML schema drifts, set the same path in the Fly dashboard.
+
+Liveness remains `GET /v1/health` (process up); readiness gates traffic when dependencies fail.
+
+### 4. Scale to ≥ 2 machines
+
+```bash
+fly scale count 2
+```
+
+Confirm traffic spreads across machines (optional: set `WAVE_INSTANCE_HEADER=true` temporarily and curl `/v1/health` — expect distinct `X-Wave-Instance` values).
+
+**No session affinity** — Clerk JWT + Redis-backed rate limits/cache/chart freeze are shared; do not enable sticky cookies or IP hash.
+
+### 5. Clerk + CORS
+
+In the Clerk dashboard, add your Fly hostname to **allowed origins** and OAuth redirect URLs (Admin / Web / Listener prod URLs as needed).
+
+For production CORS, set comma-separated origins (not wide open):
+
+```bash
+fly secrets set CORS_ORIGINS="https://your-web.example,https://your-admin.example"
+```
+
+Point client env at the **Fly app URL**, never a single machine hostname:
+
+- Web / Admin: `NEXT_PUBLIC_API_URL=https://<app>.fly.dev`
+- Listener: `EXPO_PUBLIC_API_URL=https://<app>.fly.dev`
+
+### Smoke (Fly)
+
+```bash
+curl -sS "https://<app>.fly.dev/v1/health"
+curl -sS "https://<app>.fly.dev/v1/ready"
+curl -sS "https://<app>.fly.dev/v1/catalog/tracks?limit=5"
+```
+
+Design reference: `docs/superpowers/specs/2026-07-24-load-balancing-design.md`.

@@ -137,6 +137,10 @@ npm run start:dev
 
 The API listens on `http://localhost:3000` by default. All routes are prefixed with `/v1`.
 
+## Load-balanced API (opt-in)
+
+Day-to-day `npm run start:dev` with named `wavelength-pg` / `wavelength-redis` is unchanged. For **multi-replica** smoke tests or a production-shaped deploy (Caddy locally, Fly.io in cloud), see [`deploy/lb/README.md`](deploy/lb/README.md). Point Admin, Web, and Listener at the **LB public origin** (`API_PUBLIC_URL`, `NEXT_PUBLIC_API_URL`, `EXPO_PUBLIC_API_URL`) — never at a single replica hostname.
+
 ## Health Check
 
 ```bash

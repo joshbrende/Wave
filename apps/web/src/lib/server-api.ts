@@ -243,6 +243,23 @@ export async function listCreatorInbox() {
   return api<ClaimInboxTrack[]>('/v1/creator/inbox');
 }
 
+export type MyClaim = {
+  id: string;
+  status: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  track: {
+    id: string;
+    title: string;
+    status: string;
+  };
+};
+
+export async function listMyClaims() {
+  const api = await createServerApiClient();
+  return api<MyClaim[]>('/v1/creator/claims');
+}
+
 export async function submitClaim(trackId: string) {
   const api = await createServerApiClient();
   return api<SubmitClaimResult>('/v1/claims', {
@@ -314,6 +331,9 @@ export type CreatorStats = {
   plays7d: number;
   trackCount: number;
   publishedCount: number;
+  totalStreams: number;
+  totalVotes: number;
+  monthlyListeners: number;
 };
 
 export type CreatorPayouts = {
@@ -407,9 +427,10 @@ export async function confirmArtwork(trackId: string) {
   );
 }
 
-export async function getCreatorStats() {
+export async function getCreatorStats(trackId?: string) {
   const api = await createServerApiClient();
-  return api<CreatorStats>('/v1/creator/stats');
+  const query = trackId ? `?trackId=${encodeURIComponent(trackId)}` : '';
+  return api<CreatorStats>(`/v1/creator/stats${query}`);
 }
 
 export async function getCreatorPayouts() {

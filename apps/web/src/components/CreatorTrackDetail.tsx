@@ -5,7 +5,7 @@ import { AudioProfilePanel } from '@/src/components/AudioProfilePanel';
 import { ReleaseForm } from '@/src/components/ReleaseForm';
 import { ShareTrackButton } from '@/src/components/ShareTrackButton';
 import type { Category, GenerationPlatform } from '@/src/lib/api';
-import type { CreatorTrack } from '@/src/lib/server-api';
+import type { CreatorStats, CreatorTrack } from '@/src/lib/server-api';
 
 const DISCOVERABLE_TRACK_STATUSES = new Set([
   'PUBLISHED',
@@ -18,10 +18,12 @@ export function CreatorTrackDetail({
   track,
   categories,
   platforms,
+  stats,
 }: {
   track: CreatorTrack;
   categories: Category[];
   platforms: GenerationPlatform[];
+  stats?: CreatorStats | null;
 }) {
   const editable = track.status === 'ATTRIBUTED';
   const isLive = DISCOVERABLE_TRACK_STATUSES.has(track.status);
@@ -39,6 +41,29 @@ export function CreatorTrackDetail({
       <ReleaseForm track={track} categories={categories} platforms={platforms} mode="detail" />
 
       <AudioProfilePanel profile={track.audioProfile} />
+
+      {stats ? (
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base">Performance</CardTitle>
+            <CardDescription>Read-only counters for this track.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-3 gap-4 text-center">
+            <div>
+              <p className="font-display text-2xl font-bold">{stats.totalStreams}</p>
+              <p className="text-xs text-muted-foreground">Streams</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-bold">{stats.totalVotes}</p>
+              <p className="text-xs text-muted-foreground">Votes</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-bold">{stats.monthlyListeners}</p>
+              <p className="text-xs text-muted-foreground">Monthly listeners</p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {isLive ? (
         <Card className="shadow-sm">

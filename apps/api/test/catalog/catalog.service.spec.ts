@@ -145,9 +145,13 @@ describe('CatalogService creator reads', () => {
       },
       playEvent: {
         count: vi.fn().mockResolvedValue(8),
+        groupBy: vi.fn().mockResolvedValue([]),
       },
       track: {
         count: vi.fn().mockResolvedValueOnce(5).mockResolvedValueOnce(2),
+      },
+      trackVote: {
+        count: vi.fn().mockResolvedValue(0),
       },
     };
     const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
@@ -156,8 +160,11 @@ describe('CatalogService creator reads', () => {
       plays7d: 8,
       trackCount: 5,
       publishedCount: 2,
+      totalStreams: 8,
+      totalVotes: 0,
+      monthlyListeners: 0,
     });
-    expect(prisma.playEvent.count).toHaveBeenCalledWith({
+    expect(prisma.playEvent.count).toHaveBeenNthCalledWith(1, {
       where: {
         counted: true,
         createdAt: { gte: new Date('2026-07-05T20:00:00.000Z') },
@@ -191,6 +198,9 @@ describe('CatalogService creator reads', () => {
       plays7d: 0,
       trackCount: 0,
       publishedCount: 0,
+      totalStreams: 0,
+      totalVotes: 0,
+      monthlyListeners: 0,
     });
     expect(prisma.playEvent.count).not.toHaveBeenCalled();
     expect(prisma.track.count).not.toHaveBeenCalled();

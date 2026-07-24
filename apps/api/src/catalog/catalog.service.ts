@@ -669,44 +669,90 @@ export class CatalogService {
     return track;
   }
 
-  async getCreatorStats(userId: string) {
+  async getCreatorStats(userId: string, trackId?: string) {
+    const emptyStats = {
+      plays7d: 0,
+      trackCount: 0,
+      publishedCount: 0,
+      totalStreams: 0,
+      totalVotes: 0,
+      monthlyListeners: 0,
+    };
+
     const profile = await this.prisma.creatorProfile.findUnique({
       where: { userId },
       select: { id: true },
     });
 
     if (!profile) {
-      return {
-        plays7d: 0,
-        trackCount: 0,
-        publishedCount: 0,
-      };
+      return emptyStats;
     }
 
+    if (trackId) {
+      const owned = await this.prisma.track.findFirst({
+        where: { id: trackId, creatorId: profile.id },
+        select: { id: true },
+      });
+
+      if (!owned) {
+        throw new NotFoundException('Track not found');
+      }
+    }
+
+    const trackWhere = trackId
+      ? { id: trackId, creatorId: profile.id }
+      : { creatorId: profile.id };
+
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const [plays7d, trackCount, publishedCount] = await Promise.all([
-      this.prisma.playEvent.count({
-        where: {
-          counted: true,
-          createdAt: { gte: sevenDaysAgo },
-          track: { creatorId: profile.id },
-        },
-      }),
-      this.prisma.track.count({
-        where: { creatorId: profile.id },
-      }),
-      this.prisma.track.count({
-        where: {
-          creatorId: profile.id,
-          status: TrackStatus.PUBLISHED,
-        },
-      }),
-    ]);
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    const [plays7d, trackCount, publishedCount, totalStreams, totalVotes, monthlyListenerRows] =
+      await Promise.all([
+        this.prisma.playEvent.count({
+          where: {
+            counted: true,
+            createdAt: { gte: sevenDaysAgo },
+            track: trackWhere,
+          },
+        }),
+        this.prisma.track.count({
+          where: trackWhere,
+        }),
+        this.prisma.track.count({
+          where: { ...trackWhere, status: TrackStatus.PUBLISHED },
+        }),
+        this.prisma.playEvent.count({
+          where: {
+            counted: true,
+            track: trackWhere,
+          },
+        }),
+        this.prisma.trackVote.count({
+          where: { track: trackWhere },
+        }),
+        this.prisma.playEvent.groupBy({
+          by: ['userId', 'deviceHash'],
+          where: {
+            counted: true,
+            createdAt: { gte: thirtyDaysAgo },
+            track: trackWhere,
+          },
+        }),
+      ]);
+
+    const monthlyListeners = new Set(
+      monthlyListenerRows
+        .map((row: { userId: string | null; deviceHash: string | null }) => row.userId ?? row.deviceHash)
+        .filter((value: string | null): value is string => Boolean(value)),
+    ).size;
 
     return {
       plays7d,
       trackCount,
       publishedCount,
+      totalStreams,
+      totalVotes,
+      monthlyListeners,
     };
   }
 

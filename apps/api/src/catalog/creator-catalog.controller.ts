@@ -1,4 +1,12 @@
-import { Controller, Get, Param, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import { ClaimsService } from '../claims/claims.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
 import { CatalogService } from './catalog.service';
@@ -10,7 +18,10 @@ type CurrentUserPayload = {
 @Controller('creator')
 @UseGuards(ClerkAuthGuard)
 export class CreatorCatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(
+    private readonly catalog: CatalogService,
+    private readonly claims: ClaimsService,
+  ) {}
 
   @Get('tracks')
   listTracks(@CurrentUser() user: CurrentUserPayload | undefined) {
@@ -34,12 +45,15 @@ export class CreatorCatalogController {
   }
 
   @Get('stats')
-  getStats(@CurrentUser() user: CurrentUserPayload | undefined) {
+  getStats(
+    @CurrentUser() user: CurrentUserPayload | undefined,
+    @Query('trackId') trackId?: string,
+  ) {
     if (!user?.id) {
       throw new UnauthorizedException();
     }
 
-    return this.catalog.getCreatorStats(user.id);
+    return this.catalog.getCreatorStats(user.id, trackId);
   }
 
   @Get('payouts')
@@ -58,5 +72,14 @@ export class CreatorCatalogController {
     }
 
     return this.catalog.listCreatorInbox();
+  }
+
+  @Get('claims')
+  listClaims(@CurrentUser() user: CurrentUserPayload | undefined) {
+    if (!user?.id) {
+      throw new UnauthorizedException();
+    }
+
+    return this.claims.listClaimsForUser(user.id);
   }
 }

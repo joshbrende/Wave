@@ -20,7 +20,14 @@ export default async function CreatorAnalyticsPage() {
     );
   }
 
-  let stats = { plays7d: 0, trackCount: 0, publishedCount: 0 };
+  let stats = {
+    plays7d: 0,
+    trackCount: 0,
+    publishedCount: 0,
+    totalStreams: 0,
+    totalVotes: 0,
+    monthlyListeners: 0,
+  };
   let tracks: Awaited<ReturnType<typeof listCreatorTracks>> = [];
   let error: string | null = null;
 
@@ -70,6 +77,33 @@ export default async function CreatorAnalyticsPage() {
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
               Tracks that entered voting, TBA, or released commission flows.
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardDescription>Total streams</CardDescription>
+              <CardTitle className="font-display text-4xl">{stats.totalStreams}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              All-time counted plays across your catalog.
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardDescription>Total votes</CardDescription>
+              <CardTitle className="font-display text-4xl">{stats.totalVotes}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              Listener votes cast on your tracks.
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardDescription>Monthly listeners</CardDescription>
+              <CardTitle className="font-display text-4xl">{stats.monthlyListeners}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              Distinct listeners with a counted play in the last 30 days.
             </CardContent>
           </Card>
 

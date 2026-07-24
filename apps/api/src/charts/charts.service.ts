@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { TrackStatus } from '@prisma/client';
+import { CacheService } from '../cache/cache.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { computeChartScore } from './chart-score';
@@ -19,6 +20,7 @@ export class ChartsService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     @Optional() private readonly freezeStore?: FreezeStore,
+    @Optional() private readonly cache?: CacheService,
   ) {}
 
   async recompute(slug: string): Promise<RecomputeResult> {
@@ -139,6 +141,8 @@ export class ChartsService {
         data: { status: TrackStatus.COMMISSION_ELIGIBLE },
       });
     }
+
+    await this.cache?.invalidateTags(['charts', `charts:${slug}`]);
 
     return { snapshotId: snapshot.id };
   }

@@ -10,6 +10,7 @@ import {
 import { Type } from 'class-transformer';
 import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
 import { Role } from '@prisma/client';
+import { CacheResponse } from '../cache/cache.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
 import { RateLimit, RateLimitGuard } from '../trust/rate-limit.guard';
@@ -43,11 +44,16 @@ export class CommissioningPublicController {
   constructor(private readonly commissioning: CommissioningService) {}
 
   @Get('active')
+  @CacheResponse({ ttlSec: 15, tags: ['commission:public'] })
   listActiveCampaigns() {
     return this.commissioning.listActiveCampaigns();
   }
 
   @Get(':id')
+  @CacheResponse({
+    ttlSec: 15,
+    tags: ['commission:public', 'commission:{id}'],
+  })
   getCampaign(@Param('id') id: string) {
     return this.commissioning.getCampaign(id);
   }

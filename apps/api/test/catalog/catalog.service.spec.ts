@@ -304,6 +304,114 @@ describe('CatalogService creator reads', () => {
     );
   });
 
+  it('returns lyrics, releaseYear, and a signed artworkUrl for creator tracks that have them saved', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-1',
+            title: 'Neon Pulse',
+            status: 'ATTRIBUTED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-12T00:00:00.000Z'),
+            lyrics: 'Verse one\nChorus',
+            releaseYear: 2024,
+            artworkObjectKey: 'artwork/track-1.png',
+            generationPlatform: { slug: 'suno', name: 'Suno', logoObjectKey: null },
+            partner: null,
+            categories: [],
+          },
+          {
+            id: 'track-2',
+            title: 'Warehouse Dawn',
+            status: 'ATTRIBUTED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-11T00:00:00.000Z'),
+            lyrics: null,
+            releaseYear: null,
+            artworkObjectKey: null,
+            generationPlatform: { slug: 'suno', name: 'Suno', logoObjectKey: null },
+            partner: null,
+            categories: [],
+          },
+        ]),
+      },
+      commissionCampaign: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    const tracks = await service.listCreatorTracks('user-1');
+
+    expect(tracks[0]).toEqual(
+      expect.objectContaining({
+        id: 'track-1',
+        lyrics: 'Verse one\nChorus',
+        releaseYear: 2024,
+        artworkUrl: expect.stringContaining('key=artwork%2Ftrack-1.png'),
+      }),
+    );
+    expect(tracks[1]).toEqual(
+      expect.objectContaining({
+        id: 'track-2',
+        lyrics: null,
+        releaseYear: null,
+        artworkUrl: null,
+      }),
+    );
+    expect(prisma.track.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          lyrics: true,
+          releaseYear: true,
+          artworkObjectKey: true,
+        }),
+      }),
+    );
+  });
+
+  it('returns lyrics, releaseYear, and a signed artworkUrl from getCreatorTrack', async () => {
+    const prisma = {
+      creatorProfile: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'creator-1' }),
+      },
+      track: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'track-1',
+            title: 'Neon Pulse',
+            status: 'ATTRIBUTED',
+            aiOrigin: true,
+            createdAt: new Date('2026-07-12T00:00:00.000Z'),
+            lyrics: 'verse one\nchorus',
+            releaseYear: 2024,
+            artworkObjectKey: 'artwork/track-1.png',
+            generationPlatform: { slug: 'suno', name: 'Suno', logoObjectKey: null },
+            partner: null,
+            categories: [],
+          },
+        ]),
+      },
+      commissionCampaign: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    };
+    const service = new CatalogService(prisma as never, { publish: vi.fn() } as never);
+
+    const single = await service.getCreatorTrack('user-1', 'track-1');
+    expect(single).toEqual(
+      expect.objectContaining({
+        lyrics: 'verse one\nchorus',
+        releaseYear: 2024,
+        artworkUrl: expect.stringContaining('key=artwork%2Ftrack-1.png'),
+      }),
+    );
+  });
+
   it('redacts winner name on creator library commission summary before release', async () => {
     const prisma = {
       creatorProfile: {

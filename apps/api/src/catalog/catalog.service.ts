@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { LedgerStatus, OutputClass, Role, TrackStatus } from '@prisma/client';
+import { signMediaObjectUrl } from '../media/media-signing';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -28,11 +29,13 @@ type CatalogTrackRecord = {
   aiOrigin: boolean;
   outputClass: OutputClass;
   durationMs: number | null;
+  artworkObjectKey: string | null;
   lyrics: string | null;
   releaseYear: number | null;
   generationPlatform: {
     slug: string;
     name: string;
+    logoObjectKey: string | null;
   };
   partner: {
     id: string;
@@ -74,12 +77,14 @@ const CATALOG_TRACK_SELECT = {
   aiOrigin: true,
   outputClass: true,
   durationMs: true,
+  artworkObjectKey: true,
   lyrics: true,
   releaseYear: true,
   generationPlatform: {
     select: {
       slug: true,
       name: true,
+      logoObjectKey: true,
     },
   },
   partner: {
@@ -488,16 +493,29 @@ export class CatalogService {
   }
 
   listGenerationPlatforms() {
-    return this.prisma.generationPlatform.findMany({
-      where: { active: true, slug: { notIn: ['wave-draft', 'wave-seed'] } },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: {
-        slug: true,
-        name: true,
-        defaultOutputClass: true,
-        sortOrder: true,
-      },
-    });
+    return this.prisma.generationPlatform
+      .findMany({
+        where: { active: true, slug: { notIn: ['wave-draft', 'wave-seed'] } },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        select: {
+          slug: true,
+          name: true,
+          defaultOutputClass: true,
+          sortOrder: true,
+          logoObjectKey: true,
+        },
+      })
+      .then((rows) =>
+        rows.map((row) => ({
+          slug: row.slug,
+          name: row.name,
+          defaultOutputClass: row.defaultOutputClass,
+          sortOrder: row.sortOrder,
+          logoUrl: row.logoObjectKey
+            ? signMediaObjectUrl(row.logoObjectKey, 60 * 60)
+            : null,
+        })),
+      );
   }
 
   async getPublishedTrack(trackId: string) {
@@ -536,10 +554,14 @@ export class CatalogService {
         aiOrigin: true,
         outputClass: true,
         createdAt: true,
+        lyrics: true,
+        releaseYear: true,
+        artworkObjectKey: true,
         generationPlatform: {
           select: {
             slug: true,
             name: true,
+            logoObjectKey: true,
           },
         },
         partner: {
@@ -619,7 +641,18 @@ export class CatalogService {
       aiOrigin: track.aiOrigin,
       outputClass: track.outputClass,
       createdAt: track.createdAt,
-      generationPlatform: track.generationPlatform,
+      lyrics: track.lyrics ?? null,
+      releaseYear: track.releaseYear ?? null,
+      artworkUrl: track.artworkObjectKey
+        ? signMediaObjectUrl(track.artworkObjectKey, 60 * 60)
+        : null,
+      generationPlatform: {
+        slug: track.generationPlatform.slug,
+        name: track.generationPlatform.name,
+        logoUrl: track.generationPlatform.logoObjectKey
+          ? signMediaObjectUrl(track.generationPlatform.logoObjectKey, 60 * 60)
+          : null,
+      },
       partner: track.partner,
       categories: track.categories.map(({ category }) => category),
       audioProfile: track.audioProfile,
@@ -746,12 +779,18 @@ function mapCatalogTrack(track: CatalogTrackRecord) {
     aiOrigin: track.aiOrigin,
     outputClass: track.outputClass,
     durationMs: track.durationMs,
+    artworkUrl: track.artworkObjectKey
+      ? signMediaObjectUrl(track.artworkObjectKey, 60 * 60)
+      : null,
     lyrics: track.lyrics ?? null,
     releaseYear: track.releaseYear ?? null,
     voteCount: track._count?.votes ?? 0,
     generationPlatform: {
       slug: track.generationPlatform.slug,
       name: track.generationPlatform.name,
+      logoUrl: track.generationPlatform.logoObjectKey
+        ? signMediaObjectUrl(track.generationPlatform.logoObjectKey, 60 * 60)
+        : null,
     },
     partner: track.partner
       ? {

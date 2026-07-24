@@ -31,7 +31,7 @@ export function LandingPlayer({ track }: LandingPlayerProps) {
     <div className="w-full max-w-md rounded-2xl border border-white/15 bg-black/50 p-4 text-white backdrop-blur-md">
       <div className="mb-3 flex items-center gap-3">
         <div className="relative size-12 shrink-0 overflow-hidden rounded-lg">
-          <TrackCover trackId={active.id} title={active.title} size="sm" fill />
+          <TrackCover trackId={active.id} title={active.title} src={active.artworkUrl} size="sm" fill />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{active.title}</p>

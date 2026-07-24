@@ -52,7 +52,7 @@ export default async function PublicTrackPage({ params }: TrackPageProps) {
     <main className="mx-auto max-w-3xl py-8">
       <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="relative aspect-16/8 bg-muted">
-          <TrackCover trackId={track.id} title={track.title} size="xl" fill />
+          <TrackCover trackId={track.id} title={track.title} src={track.artworkUrl} size="xl" fill />
         </div>
         <div className="space-y-5 p-6">
           <div>
@@ -80,6 +80,12 @@ export default async function PublicTrackPage({ params }: TrackPageProps) {
             ) : null}
             <span aria-hidden>·</span>
             <span>{formatDuration(track.durationMs)}</span>
+            {track.releaseYear ? (
+              <>
+                <span aria-hidden>·</span>
+                <span>{track.releaseYear}</span>
+              </>
+            ) : null}
           </div>
           {track.categories.length ? (
             <p className="text-sm text-muted-foreground">
@@ -90,6 +96,12 @@ export default async function PublicTrackPage({ params }: TrackPageProps) {
             <PublicTrackPlayer track={track} />
             <ShareTrackButton trackId={track.id} title={track.title} />
           </div>
+          {track.lyrics?.trim() ? (
+            <div className="rounded-xl border border-border bg-muted/40 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Lyrics</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-foreground/90">{track.lyrics}</p>
+            </div>
+          ) : null}
         </div>
       </article>
     </main>

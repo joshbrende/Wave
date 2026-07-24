@@ -21,6 +21,7 @@ export type TrackOutputClass =
 export type GenerationPlatformRef = {
   slug: string;
   name: string;
+  logoUrl?: string | null;
 };
 
 export type CatalogTrack = {
@@ -29,6 +30,11 @@ export type CatalogTrack = {
   status: string;
   aiOrigin: boolean;
   outputClass: TrackOutputClass;
+  durationMs?: number | null;
+  artworkUrl?: string | null;
+  lyrics?: string | null;
+  releaseYear?: number | null;
+  voteCount?: number;
   generationPlatform: GenerationPlatformRef;
   partner: {
     id: string;

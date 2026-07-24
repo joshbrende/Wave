@@ -15,6 +15,7 @@ import {
 import { OutputClass, Role } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
+import { RateLimit } from '../trust/rate-limit.guard';
 import { CatalogService } from './catalog.service';
 import { CategoryService } from './category.service';
 import { CatalogUploadService } from './catalog-upload.service';
@@ -100,6 +101,7 @@ export class CatalogController {
 
   @Post('tracks/upload-intent')
   @UseGuards(ClerkAuthGuard)
+  @RateLimit({ limit: 20, windowSec: 60, keyPrefix: 'catalog:upload-intent' })
   uploadIntent(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Body() body: UploadIntentDto,
@@ -120,6 +122,7 @@ export class CatalogController {
 
   @Post('tracks/:id/confirm-upload')
   @UseGuards(ClerkAuthGuard)
+  @RateLimit({ limit: 20, windowSec: 60, keyPrefix: 'catalog:confirm-upload' })
   confirmUpload(
     @Param('id') trackId: string,
     @CurrentUser() user: CurrentUserPayload | undefined,
@@ -142,6 +145,7 @@ export class CatalogController {
 
   @Post('tracks/:id/artwork-intent')
   @UseGuards(ClerkAuthGuard)
+  @RateLimit({ limit: 20, windowSec: 60, keyPrefix: 'catalog:artwork-intent' })
   artworkIntent(
     @Param('id') trackId: string,
     @CurrentUser() user: CurrentUserPayload | undefined,
@@ -164,6 +168,7 @@ export class CatalogController {
 
   @Post('tracks/:id/confirm-artwork')
   @UseGuards(ClerkAuthGuard)
+  @RateLimit({ limit: 20, windowSec: 60, keyPrefix: 'catalog:confirm-artwork' })
   confirmArtwork(
     @Param('id') trackId: string,
     @CurrentUser() user: CurrentUserPayload | undefined,

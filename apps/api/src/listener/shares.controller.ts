@@ -2,7 +2,7 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { IsIn, IsNotEmpty, IsString } from 'class-validator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { OptionalClerkAuthGuard } from '../common/guards/optional-clerk-auth.guard';
-import { RateLimit, RateLimitGuard } from '../trust/rate-limit.guard';
+import { RateLimit } from '../trust/rate-limit.guard';
 import { SharesService } from './shares.service';
 
 type CurrentUserPayload = {
@@ -23,7 +23,7 @@ export class SharesController {
   constructor(private readonly shares: SharesService) {}
 
   @Post()
-  @UseGuards(OptionalClerkAuthGuard, RateLimitGuard)
+  @UseGuards(OptionalClerkAuthGuard)
   @RateLimit({
     limit: 30,
     windowSec: 60 * 60,

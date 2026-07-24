@@ -38,6 +38,8 @@ export function getApiBaseUrl() {
   return process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 }
 
+// Rate limits key by Clerk user when Authorization is forwarded.
+// Do not strip the bearer token — BFF shares one server IP and must not rely on IP buckets for authed users.
 export async function createServerApiClient() {
   const { getToken } = await auth();
 
@@ -68,7 +70,11 @@ export async function createServerApiClient() {
 
     if (!res.ok) {
       const body = await res.text();
-      throw new Error(parseErrorMessage(body, res.statusText));
+      const message = parseErrorMessage(body, res.statusText);
+      if (res.status === 429) {
+        throw new Error(message || 'Rate limit exceeded. Try again shortly.');
+      }
+      throw new Error(message);
     }
 
     if (res.status === 204) {

@@ -8,6 +8,7 @@ import {
 import { IsNotEmpty, IsString } from 'class-validator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ClerkAuthGuard } from '../common/guards/clerk-auth.guard';
+import { RateLimit } from '../trust/rate-limit.guard';
 import { ClaimsService } from './claims.service';
 
 type CurrentUserPayload = {
@@ -26,6 +27,7 @@ export class ClaimsController {
   constructor(private readonly claims: ClaimsService) {}
 
   @Post()
+  @RateLimit({ limit: 10, windowSec: 60, keyPrefix: 'claims:submit' })
   submit(
     @CurrentUser() user: CurrentUserPayload | undefined,
     @Body() body: SubmitClaimDto,

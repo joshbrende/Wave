@@ -43,6 +43,7 @@ services:
       DATABASE_URL: postgresql://wave:wave@postgres:5432/wavelength
       REDIS_URL: redis://redis:6379
       REQUIRE_REDIS: "true"
+      TRUST_PROXY: "true"
       WAVE_INSTANCE_HEADER: "true"
       API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:3000}
       AUDIO_ANALYZER: stub

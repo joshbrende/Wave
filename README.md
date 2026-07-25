@@ -33,6 +33,8 @@ Phase 3 commissioning: admin opens campaigns, listeners vote and boost, winner s
 - Redis is optional. Setting `REDIS_URL` enables BullMQ queues; without it, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests.
 - Clerk project credentials for authenticated endpoints.
 
+Optional load-balancing stack (`deploy/lb/`): Caddy at the API edge applies reverse-proxy hardening (security headers, 10MB body limit, `TRUST_PROXY`) — see `deploy/lb/README.md`.
+
 ## Environment
 
 Create `apps/api/.env` or a repo-root `.env`.

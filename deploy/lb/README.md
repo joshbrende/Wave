@@ -69,6 +69,21 @@ Expect **two** distinct `X-Wave-Instance` values (container hostnames for `api-a
 
 Listener / Admin / Web: set `EXPO_PUBLIC_API_URL` / `NEXT_PUBLIC_API_URL` to `http://localhost:3000` and confirm catalog browse + signed media play through the LB host.
 
+## Edge hardening smoke
+
+Media uploads use signed storage URLs; the Caddy 10MB limit applies to API request bodies only.
+
+```bash
+# Security headers (expect nosniff / DENY / no-referrer; must NOT include Strict-Transport-Security)
+curl -sS -D - http://localhost:3000/v1/health -o NUL
+
+# Oversized body → 413 (PowerShell-friendly: file larger than 10MB)
+# bash: dd if=/dev/zero bs=1M count=11 | curl -sS -D - -X POST http://localhost:3000/v1/health --data-binary @- -o /dev/null
+
+# Gzip (JSON): look for Content-Encoding: gzip when Accept-Encoding includes gzip
+curl -sS -D - -H "Accept-Encoding: gzip" http://localhost:3000/v1/health -o NUL
+```
+
 ## Fly.io (production LB profile)
 
 Multi-machine deploy behind Fly’s HTTP service — same shape as local Compose: **shared Postgres + Redis**, **no sticky sessions**, surfaces hit **one public origin**.

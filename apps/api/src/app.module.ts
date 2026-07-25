@@ -19,6 +19,7 @@ import { PlaybackModule } from './playback/playback.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TrustModule } from './trust/trust.module';
 import { InstanceHeaderMiddleware } from './common/middleware/instance-header.middleware';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 
 const redisEnabled = Boolean(process.env.REDIS_URL);
 
@@ -59,6 +60,8 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
+      .apply(RequestIdMiddleware)
+      .forRoutes({ path: '*', method: RequestMethod.ALL })
       .apply(InstanceHeaderMiddleware)
       .forRoutes({ path: '*', method: RequestMethod.ALL });
   }

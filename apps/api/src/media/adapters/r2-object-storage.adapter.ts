@@ -8,28 +8,62 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { normalizeMediaCdnBase } from '../media-cdn-url';
 import { ObjectStoragePort } from '../ports/object-storage.port';
+
+type R2Credentials = {
+  accessKeyId: string;
+  secretAccessKey: string;
+};
+
+export function resolveGetPresignClient(opts: {
+  internal: S3Client;
+  cdnBase?: string;
+  credentials: R2Credentials;
+  region: string;
+}): S3Client {
+  const normalized = normalizeMediaCdnBase(opts.cdnBase);
+  if (!normalized) {
+    return opts.internal;
+  }
+
+  return new S3Client({
+    region: opts.region,
+    endpoint: normalized,
+    forcePathStyle: true,
+    credentials: opts.credentials,
+  });
+}
 
 @Injectable()
 export class R2ObjectStorageAdapter implements ObjectStoragePort {
   private readonly bucketName: string;
   private readonly client: S3Client;
+  private readonly getPresignClient: S3Client;
 
   constructor(config: ConfigService) {
     const accountId = config.get<string>('R2_ACCOUNT_ID');
     const endpoint =
       config.get<string>('R2_ENDPOINT') ??
       (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : undefined);
+    const credentials: R2Credentials = {
+      accessKeyId: config.getOrThrow<string>('R2_ACCESS_KEY_ID'),
+      secretAccessKey: config.getOrThrow<string>('R2_SECRET_ACCESS_KEY'),
+    };
+    const region = config.get<string>('R2_REGION') ?? 'auto';
 
     this.bucketName = config.getOrThrow<string>('R2_BUCKET');
     this.client = new S3Client({
-      region: config.get<string>('R2_REGION') ?? 'auto',
+      region,
       endpoint,
       forcePathStyle: true,
-      credentials: {
-        accessKeyId: config.getOrThrow<string>('R2_ACCESS_KEY_ID'),
-        secretAccessKey: config.getOrThrow<string>('R2_SECRET_ACCESS_KEY'),
-      },
+      credentials,
+    });
+    this.getPresignClient = resolveGetPresignClient({
+      internal: this.client,
+      cdnBase: config.get<string>('MEDIA_CDN_BASE_URL'),
+      credentials,
+      region,
     });
   }
 
@@ -98,7 +132,7 @@ export class R2ObjectStorageAdapter implements ObjectStoragePort {
 
   async getSignedGetUrl(key: string, expiresSeconds: number): Promise<string> {
     return getSignedUrl(
-      this.client,
+      this.getPresignClient,
       new GetObjectCommand({
         Bucket: this.bucketName,
         Key: key,

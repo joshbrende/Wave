@@ -58,6 +58,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  docker-api:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/lb/Dockerfile.api -t wave-api:ci .
+
   web:
     needs: changes
     if: needs.changes.outputs.web == 'true'

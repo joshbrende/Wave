@@ -27,4 +27,5 @@ primary_region = "lhr"
 [env]
   NODE_ENV = "production"
   REQUIRE_REDIS = "true"
+  TRUST_PROXY = "true"
   # API_PUBLIC_URL=https://<app>.fly.dev  — set via secrets or [env] after launch (signed media + checkout URLs)

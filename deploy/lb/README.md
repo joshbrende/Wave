@@ -113,7 +113,14 @@ Also set non-secret env in `fly.toml` or `fly secrets set`:
 |----------|--------|
 | `REQUIRE_REDIS` | `true` |
 | `NODE_ENV` | `production` |
+| `TRUST_PROXY` | `true` (trust Fly’s proxy hop for `request.ip`) |
 | `API_PUBLIC_URL` | `https://<app>.fly.dev` (LB public origin for signed media) |
+
+### HTTPS / HSTS
+
+Fly’s `force_https = true` (see `fly.toml.example`) terminates TLS at the edge — you do not need a separate Caddy HTTPS block on Fly.
+
+If you self-host Caddy with HTTPS instead, use `Caddyfile.https.example` (documentation only; **not** mounted by local Compose). Set `API_PUBLIC_URL=https://…` to that public origin so signed media and checkout URLs resolve correctly. Clerk webhook URLs and OAuth redirects must use the same HTTPS origin.
 
 Run **one-shot** migrations before or right after first deploy (not on every machine boot):
 

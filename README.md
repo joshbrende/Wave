@@ -35,6 +35,8 @@ Phase 3 commissioning: admin opens campaigns, listeners vote and boost, winner s
 
 Optional load-balancing stack (`deploy/lb/`): Caddy acts as a lightweight API gateway (`/v1/*` only, request ids) and applies reverse-proxy hardening (security headers, 10MB body limit, `TRUST_PROXY`) — see `deploy/lb/README.md`. Optional R2 media CDN edge (`MEDIA_CDN_BASE_URL`): see `deploy/lb/MEDIA-CDN.md`.
 
+CI/CD (GitHub Actions + manual Fly deploy): see [`docs/superpowers/runbooks/ci-cd.md`](docs/superpowers/runbooks/ci-cd.md).
+
 ## Environment
 
 Create `apps/api/.env` or a repo-root `.env`.

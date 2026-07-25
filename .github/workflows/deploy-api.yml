@@ -1,0 +1,33 @@
+name: Deploy API (Fly)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@v1.5
+      - name: Deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_APP: ${{ vars.FLY_APP }}
+          FLY_APP_SECRET: ${{ secrets.FLY_APP }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "FLY_API_TOKEN secret is required" >&2
+            exit 1
+          fi
+          if [ -z "$FLY_APP" ]; then
+            FLY_APP="$FLY_APP_SECRET"
+          fi
+          if [ -z "$FLY_APP" ]; then
+            echo "FLY_APP is required — set repository variable FLY_APP to your Fly app name (Settings → Secrets and variables → Actions → Variables)" >&2
+            exit 1
+          fi
+          if [ ! -f deploy/lb/fly.toml ]; then
+            cp deploy/lb/fly.toml.example deploy/lb/fly.toml
+          fi
+          sed -i "s/wave-api-CHANGEME/${FLY_APP}/g" deploy/lb/fly.toml
+          flyctl deploy --config deploy/lb/fly.toml --remote-only

@@ -27,6 +27,8 @@ Public edge accepts **`/v1/*` only** (other paths → 404 JSON). Responses inclu
 
 Auth remains on Nest (Clerk JWT / partner API keys) — not at Caddy.
 
+**Media bytes (optional):** JSON stays on this gateway (`API_PUBLIC_URL`). Signed R2 GET URLs for playback may use a separate S3-compatible host via `MEDIA_CDN_BASE_URL` — see [`MEDIA-CDN.md`](MEDIA-CDN.md). Do not put `/v1` behind a CDN or rewrite presigned URL hosts.
+
 ### Gateway smoke
 
 ```bash

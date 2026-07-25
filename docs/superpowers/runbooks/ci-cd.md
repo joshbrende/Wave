@@ -59,21 +59,25 @@ Workflow: **Deploy API (Fly)** (`.github/workflows/deploy-api.yml`).
    - Repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**  
    - Value: Fly deploy token (`fly tokens create deploy` or dashboard). Never commit tokens.
 
-2. **`deploy/lb/fly.toml`** (not in git — operator-maintained)  
-   - Copy from `deploy/lb/fly.toml.example`  
-   - Set `app = "your-fly-app-name"` and adjust regions/resources  
-   - See `deploy/lb/README.md` for env vars and secrets on Fly
+2. **GitHub variable:** `FLY_APP`  
+   - Repo → **Settings** → **Secrets and variables** → **Actions** → **Variables**  
+   - Value: your Fly app name (e.g. `wave-api-staging`). Non-secret; may also be set as a repository secret if preferred.
 
-3. Merge or checkout the commit you want deployed; deploy uses the checked-out ref from the workflow run.
+3. **`deploy/lb/fly.toml`** — commit **or** generate in CI  
+   - **Option A:** Commit `deploy/lb/fly.toml` copied from `deploy/lb/fly.toml.example` with your real app name (non-secret).  
+   - **Option B:** Omit `fly.toml` from git; the deploy workflow copies `fly.toml.example` when missing and substitutes `wave-api-CHANGEME` with **`FLY_APP`**.  
+   - Never commit tokens or Fly secrets; see `deploy/lb/README.md` for env vars and `fly secrets set`.
+
+4. Merge or checkout the commit you want deployed; deploy uses the checked-out ref from the workflow run.
 
 ### Run deploy
 
 1. **Actions** → **Deploy API (Fly)** → **Run workflow**  
 2. Choose branch (usually `main`) → **Run workflow**  
-3. If `FLY_API_TOKEN` is missing, the job fails with a clear message.  
-4. If `deploy/lb/fly.toml` is missing from the branch, the job fails — copy from `fly.toml.example` first (local file or commit a non-secret config if your process allows).
+3. If `FLY_API_TOKEN` or `FLY_APP` is missing, the job fails with a clear message.  
+4. If `deploy/lb/fly.toml` is not in the branch, the workflow generates it from `fly.toml.example` and sets the app name from **`FLY_APP`**.
 
-Deploy uses: `flyctl deploy --config deploy/lb/fly.toml --remote-only`.
+Deploy uses: materialize/substitute `deploy/lb/fly.toml`, then `flyctl deploy --config deploy/lb/fly.toml --remote-only`.
 
 ## Branch protection (recommended)
 

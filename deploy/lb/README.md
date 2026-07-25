@@ -10,6 +10,36 @@ Dual Nest replicas (`api-a` / `api-b`) behind **Caddy**, sharing Postgres + Redi
 
 Surfaces (Admin / Client / Listener) should point at the **LB origin** (`http://localhost:3000`), never at a single replica.
 
+## API gateway (lightweight)
+
+Public edge accepts **`/v1/*` only** (other paths → 404 JSON). Responses include **`X-Request-Id`** (Nest always sets; send your own id to correlate clients). Caddy also injects `X-Request-Id` when the client omits it; if that edge injection is unavailable, Nest `RequestIdMiddleware` still guarantees the header on proxied routes.
+
+### Surface → prefix map
+
+| Surface | Prefixes under `/v1` |
+|---------|----------------------|
+| Probes | `/health`, `/ready` |
+| Listener | `/catalog`, `/charts`, `/listener`, `/playback`, … |
+| Client | creator catalog/claims/upload/share-cards |
+| Admin | `/admin`, commission admin |
+| Partner | `/partner` |
+| Media | `/media*` (longer proxy timeouts) |
+
+Auth remains on Nest (Clerk JWT / partner API keys) — not at Caddy.
+
+### Gateway smoke
+
+```bash
+curl -sS -D - http://localhost:3000/ -o -
+# expect 404 JSON, no Nest body from a real route
+
+curl -sS -D - http://localhost:3000/v1/health -o -
+# expect 200 + X-Request-Id
+
+curl -sS -D - -H "X-Request-Id: smoke-test-1" http://localhost:3000/v1/health -o -
+# expect X-Request-Id: smoke-test-1
+```
+
 ## Local up
 
 1. **Stop host Nest** on `:3000` (and any other process bound there). Named `wavelength-pg` / `wavelength-redis` on `5432` / `6380` usually do **not** conflict — this stack uses `5433` / `6381`.

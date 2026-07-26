@@ -62,14 +62,14 @@ Example discovery body (no secrets):
   "service": "wavelength-api",
   "dependencies": {
     "postgres": { "configured": true, "status": "ok" },
-    "redis": { "configured": true, "status": "ok" },
+    "redis": { "configured": true, "status": "ok", "circuit": "closed" },
     "publicApi": { "configured": true },
     "mediaCdn": { "configured": false }
   }
 }
 ```
 
-Postgres/redis `status` values match `/v1/ready` (`ok`, `fail`, `skipped`, `missing_url`). `publicApi` and `mediaCdn` report `configured` only — no URLs in the response.
+Postgres/redis `status` values match `/v1/ready` (`ok`, `fail`, `skipped`, `missing_url`). Redis also reports `circuit` (`closed`, `open`, `half_open`) from the shared breaker — see [`CIRCUIT-BREAKERS.md`](CIRCUIT-BREAKERS.md). `publicApi` and `mediaCdn` report `configured` only — no URLs in the response.
 
 ### Smoke
 
@@ -96,5 +96,6 @@ Production matches the LB shape: **shared Postgres + Redis**, **no sticky sessio
 ## Related docs
 
 - [`deploy/lb/README.md`](README.md) — Caddy gateway, local up, Fly runbook
+- [`deploy/lb/CIRCUIT-BREAKERS.md`](CIRCUIT-BREAKERS.md) — Redis circuit breaker states and env
 - [`deploy/lb/MEDIA-CDN.md`](MEDIA-CDN.md) — optional R2 media edge vs JSON API
 - [`docs/superpowers/specs/2026-07-24-load-balancing-design.md`](../../docs/superpowers/specs/2026-07-24-load-balancing-design.md) — LB design

@@ -10,6 +10,8 @@ import {
   it,
   vi,
 } from 'vitest';
+import { CircuitBreaker } from '../../src/common/resilience/circuit-breaker';
+import { REDIS_CIRCUIT_BREAKER } from '../../src/common/resilience/redis-circuit-breaker';
 import { HealthController } from '../../src/health/health.controller';
 import { HealthService } from '../../src/health/health.service';
 import { PrismaService } from '../../src/prisma/prisma.service';
@@ -125,6 +127,10 @@ describe('GET /v1/ready', () => {
         {
           provide: HealthService,
           useValue: { checkReady },
+        },
+        {
+          provide: REDIS_CIRCUIT_BREAKER,
+          useValue: new CircuitBreaker({ name: 'redis' }),
         },
       ],
     }).compile();

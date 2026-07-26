@@ -18,6 +18,8 @@ const { hostname } = vi.hoisted(() => ({
 vi.mock('os', () => ({
   hostname,
 }));
+import { CircuitBreaker } from '../../src/common/resilience/circuit-breaker';
+import { REDIS_CIRCUIT_BREAKER } from '../../src/common/resilience/redis-circuit-breaker';
 import { HealthController } from '../../src/health/health.controller';
 import { HealthService } from '../../src/health/health.service';
 import { InstanceHeaderMiddleware } from '../../src/common/middleware/instance-header.middleware';
@@ -88,6 +90,10 @@ describe('InstanceHeaderMiddleware', () => {
           checks: { postgres: 'ok', redis: 'skipped' },
         }),
       },
+    },
+    {
+      provide: REDIS_CIRCUIT_BREAKER,
+      useValue: new CircuitBreaker({ name: 'redis' }),
     },
   ],
 })

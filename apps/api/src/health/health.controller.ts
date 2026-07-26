@@ -1,6 +1,8 @@
 import { Controller, Get, Inject, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { snapshotServiceEndpoints } from '../common/discovery/service-endpoints';
+import { CircuitBreaker } from '../common/resilience/circuit-breaker';
+import { REDIS_CIRCUIT_BREAKER } from '../common/resilience/redis-circuit-breaker';
 import { HealthService } from './health.service';
 
 @Controller()
@@ -8,6 +10,8 @@ export class HealthController {
   constructor(
     @Inject(HealthService)
     private readonly health: HealthService,
+    @Inject(REDIS_CIRCUIT_BREAKER)
+    private readonly redisCircuit: CircuitBreaker,
   ) {}
 
   @Get('health')
@@ -36,6 +40,7 @@ export class HealthController {
         redis: {
           configured: snap.redis.configured,
           status: ready.checks.redis,
+          circuit: this.redisCircuit.state,
         },
         publicApi: { configured: snap.publicApi.configured },
         mediaCdn: { configured: snap.mediaCdn.configured },

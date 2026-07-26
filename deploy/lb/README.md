@@ -18,7 +18,7 @@ Public edge accepts **`/v1/*` only** (other paths → 404 JSON). Responses inclu
 
 | Surface | Prefixes under `/v1` |
 |---------|----------------------|
-| Probes | `/health`, `/ready` |
+| Probes | `/health`, `/ready`, `/discovery` — see [`SERVICE-DISCOVERY.md`](SERVICE-DISCOVERY.md) |
 | Listener | `/catalog`, `/charts`, `/listener`, `/playback`, … |
 | Client | creator catalog/claims/upload/share-cards |
 | Admin | `/admin`, commission admin |
@@ -166,7 +166,7 @@ Optional seed (non-prod only): `fly ssh console -C "npx prisma db seed"`.
 
 Configure Fly’s HTTP service check to `GET /v1/ready` (expect **200** when Postgres + Redis are up). `fly.toml.example` includes a `[[http_service.checks]]` block; if Fly’s TOML schema drifts, set the same path in the Fly dashboard.
 
-Liveness remains `GET /v1/health` (process up); readiness gates traffic when dependencies fail.
+Liveness remains `GET /v1/health` (process up); readiness gates traffic when dependencies fail. For dependency **catalog + configured flags** (always 200), use `GET /v1/discovery` — see [`SERVICE-DISCOVERY.md`](SERVICE-DISCOVERY.md).
 
 ### 4. Scale to ≥ 2 machines
 

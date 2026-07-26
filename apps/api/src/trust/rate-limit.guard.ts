@@ -3,14 +3,21 @@ import {
   ExecutionContext,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   OnModuleDestroy,
+  Optional,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import Redis from 'ioredis';
+import { CircuitBreaker } from '../common/resilience/circuit-breaker';
+import {
+  createRedisCircuitBreaker,
+  REDIS_CIRCUIT_BREAKER,
+} from '../common/resilience/redis-circuit-breaker';
 
 export const RATE_LIMIT = 'RATE_LIMIT';
 
@@ -52,12 +59,17 @@ function requireRedisEnabled(
 export class RateLimitGuard implements CanActivate, OnModuleDestroy {
   private readonly redis: Redis | undefined;
   private readonly requireRedis: boolean;
+  private readonly redisCircuit: CircuitBreaker;
 
   constructor(
     private readonly reflector: Reflector,
     config?: ConfigService,
+    @Optional()
+    @Inject(REDIS_CIRCUIT_BREAKER)
+    redisCircuit?: CircuitBreaker,
   ) {
     this.requireRedis = requireRedisEnabled(config);
+    this.redisCircuit = redisCircuit ?? createRedisCircuitBreaker(config);
     const redisUrl = config?.get<string>('REDIS_URL') ?? process.env.REDIS_URL;
     if (redisUrl) {
       this.redis = new Redis(redisUrl, {
@@ -98,12 +110,14 @@ export class RateLimitGuard implements CanActivate, OnModuleDestroy {
   private async increment(key: string, windowSec: number): Promise<number> {
     if (this.redis) {
       try {
-        const count = await this.redis.incr(key);
-        if (count === 1) {
-          await this.redis.expire(key, windowSec);
-        }
+        return await this.redisCircuit.exec(async () => {
+          const count = await this.redis!.incr(key);
+          if (count === 1) {
+            await this.redis!.expire(key, windowSec);
+          }
 
-        return count;
+          return count;
+        });
       } catch {
         if (this.requireRedis) {
           throw new HttpException(

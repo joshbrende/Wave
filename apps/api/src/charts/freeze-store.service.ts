@@ -1,11 +1,18 @@
 import {
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   OnModuleDestroy,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
+import { CircuitBreaker } from '../common/resilience/circuit-breaker';
+import {
+  createRedisCircuitBreaker,
+  REDIS_CIRCUIT_BREAKER,
+} from '../common/resilience/redis-circuit-breaker';
 
 const localFreezes = new Set<string>();
 
@@ -19,9 +26,16 @@ function requireRedisEnabled(config?: ConfigService): boolean {
 export class FreezeStore implements OnModuleDestroy {
   private readonly redis: Redis | undefined;
   private readonly requireRedis: boolean;
+  private readonly redisCircuit: CircuitBreaker;
 
-  constructor(config?: ConfigService) {
+  constructor(
+    config?: ConfigService,
+    @Optional()
+    @Inject(REDIS_CIRCUIT_BREAKER)
+    redisCircuit?: CircuitBreaker,
+  ) {
     this.requireRedis = requireRedisEnabled(config);
+    this.redisCircuit = redisCircuit ?? createRedisCircuitBreaker(config);
     const redisUrl = config?.get<string>('REDIS_URL') ?? process.env.REDIS_URL;
     if (redisUrl) {
       this.redis = new Redis(redisUrl, {
@@ -40,7 +54,7 @@ export class FreezeStore implements OnModuleDestroy {
   async freeze(slug: string): Promise<void> {
     if (this.redis) {
       try {
-        await this.redis.set(this.key(slug), '1');
+        await this.redisCircuit.exec(() => this.redis!.set(this.key(slug), '1'));
         return;
       } catch {
         if (this.requireRedis) {
@@ -64,7 +78,10 @@ export class FreezeStore implements OnModuleDestroy {
   async isFrozen(slug: string): Promise<boolean> {
     if (this.redis) {
       try {
-        return Boolean(await this.redis.get(this.key(slug)));
+        const value = await this.redisCircuit.exec(() =>
+          this.redis!.get(this.key(slug)),
+        );
+        return Boolean(value);
       } catch {
         if (this.requireRedis) {
           throw new HttpException(

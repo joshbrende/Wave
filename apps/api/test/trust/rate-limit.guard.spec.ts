@@ -9,7 +9,21 @@ import {
   it,
   vi,
 } from 'vitest';
+import { CircuitBreaker } from '../../src/common/resilience/circuit-breaker';
 import { RATE_LIMIT, RateLimitGuard } from '../../src/trust/rate-limit.guard';
+
+async function openRedisCircuit(): Promise<CircuitBreaker> {
+  const breaker = new CircuitBreaker({
+    name: 'redis',
+    failureThreshold: 1,
+    openMs: 30_000,
+    now: () => 0,
+  });
+  await expect(breaker.exec(() => Promise.reject(new Error('trip')))).rejects.toThrow(
+    'trip',
+  );
+  return breaker;
+}
 
 const redisIncr = vi.fn();
 const redisExpire = vi.fn();
@@ -100,6 +114,48 @@ describe('RateLimitGuard', () => {
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
     await expect(guard.canActivate(context)).rejects.toThrow('Rate limit exceeded');
+  });
+
+  it('returns 503 when circuit is open and REQUIRE_REDIS=true without calling Redis', async () => {
+    const config = {
+      get: (key: string) => {
+        if (key === 'REDIS_URL') return 'redis://localhost:6379';
+        if (key === 'REQUIRE_REDIS') return 'true';
+        return undefined;
+      },
+    } as ConfigService;
+    const breaker = await openRedisCircuit();
+
+    const guard = new RateLimitGuard(
+      reflectorFor({ limit: 10, windowSec: 60, keyPrefix: 'failclosed:circuit' }),
+      config,
+      breaker,
+    );
+    const context = httpContext({ user: { id: 'user-circuit' } });
+
+    await expect(guard.canActivate(context)).rejects.toMatchObject({
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+      message: 'Rate limit store unavailable',
+    });
+    expect(redisIncr).not.toHaveBeenCalled();
+  });
+
+  it('falls back to local counters when circuit is open and REQUIRE_REDIS is unset', async () => {
+    const config = {
+      get: (key: string) => (key === 'REDIS_URL' ? 'redis://localhost:6379' : undefined),
+    } as ConfigService;
+    const breaker = await openRedisCircuit();
+
+    const guard = new RateLimitGuard(
+      reflectorFor({ limit: 1, windowSec: 60, keyPrefix: 'fallback:circuit' }),
+      config,
+      breaker,
+    );
+    const context = httpContext({ user: { id: 'user-circuit-fallback' } });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    await expect(guard.canActivate(context)).rejects.toThrow('Rate limit exceeded');
+    expect(redisIncr).not.toHaveBeenCalled();
   });
 
   it('returns 503 when Redis fails and REQUIRE_REDIS=true', async () => {

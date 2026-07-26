@@ -33,7 +33,7 @@ Phase 3 commissioning: admin opens campaigns, listeners vote and boost, winner s
 - Redis is optional. Setting `REDIS_URL` enables BullMQ queues; without it, queues, chart freeze state, and rate-limit counters use in-process fallbacks suitable for local development and tests.
 - Clerk project credentials for authenticated endpoints.
 
-Optional load-balancing stack (`deploy/lb/`): Caddy acts as a lightweight API gateway (`/v1/*` only, request ids) and applies reverse-proxy hardening (security headers, 10MB body limit, `TRUST_PROXY`) — see `deploy/lb/README.md`. Dependency catalog and `/v1/discovery` vs `/v1/ready`: see [`deploy/lb/SERVICE-DISCOVERY.md`](deploy/lb/SERVICE-DISCOVERY.md). Optional R2 media CDN edge (`MEDIA_CDN_BASE_URL`): see `deploy/lb/MEDIA-CDN.md`.
+Optional load-balancing stack (`deploy/lb/`): Caddy acts as a lightweight API gateway (`/v1/*` only, request ids) and applies reverse-proxy hardening (security headers, 10MB body limit, `TRUST_PROXY`) — see `deploy/lb/README.md`. Dependency catalog and `/v1/discovery` vs `/v1/ready`: see [`deploy/lb/SERVICE-DISCOVERY.md`](deploy/lb/SERVICE-DISCOVERY.md). Redis circuit breaker: see [`deploy/lb/CIRCUIT-BREAKERS.md`](deploy/lb/CIRCUIT-BREAKERS.md). Optional R2 media CDN edge (`MEDIA_CDN_BASE_URL`): see `deploy/lb/MEDIA-CDN.md`.
 
 CI/CD (GitHub Actions + manual Fly deploy): see [`docs/superpowers/runbooks/ci-cd.md`](docs/superpowers/runbooks/ci-cd.md).
 

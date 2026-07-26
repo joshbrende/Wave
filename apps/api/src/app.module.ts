@@ -20,6 +20,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { TrustModule } from './trust/trust.module';
 import { InstanceHeaderMiddleware } from './common/middleware/instance-header.middleware';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { ResilienceModule } from './common/resilience/resilience.module';
 
 const redisEnabled = Boolean(process.env.REDIS_URL);
 
@@ -29,6 +30,7 @@ const redisEnabled = Boolean(process.env.REDIS_URL);
       isGlobal: true,
       envFilePath: ['.env', '../../.env'],
     }),
+    ResilienceModule,
     ...(redisEnabled
       ? [
           BullModule.forRoot({

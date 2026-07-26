@@ -18,6 +18,7 @@ export class CircuitBreaker {
   private state_: CircuitState = 'closed';
   private failureCount = 0;
   private openedAt = 0;
+  private halfOpenTrialInProgress = false;
   private readonly failureThreshold: number;
   private readonly openMs: number;
   private readonly now: () => number;
@@ -31,16 +32,31 @@ export class CircuitBreaker {
   }
 
   get state(): CircuitState {
+    if (
+      this.state_ === 'open' &&
+      this.now() - this.openedAt >= this.openMs
+    ) {
+      return 'half_open';
+    }
     return this.state_;
   }
 
   async exec<T>(fn: () => Promise<T>): Promise<T> {
     if (this.state_ === 'open') {
       if (this.now() - this.openedAt >= this.openMs) {
+        if (this.halfOpenTrialInProgress) {
+          throw new CircuitOpenError(this.circuitName);
+        }
         this.state_ = 'half_open';
+        this.halfOpenTrialInProgress = true;
       } else {
         throw new CircuitOpenError(this.circuitName);
       }
+    } else if (this.state_ === 'half_open') {
+      if (this.halfOpenTrialInProgress) {
+        throw new CircuitOpenError(this.circuitName);
+      }
+      this.halfOpenTrialInProgress = true;
     }
 
     try {
@@ -56,6 +72,7 @@ export class CircuitBreaker {
   private onSuccess(): void {
     this.failureCount = 0;
     this.state_ = 'closed';
+    this.halfOpenTrialInProgress = false;
   }
 
   private onFailure(): void {
@@ -74,5 +91,6 @@ export class CircuitBreaker {
     this.state_ = 'open';
     this.openedAt = this.now();
     this.failureCount = 0;
+    this.halfOpenTrialInProgress = false;
   }
 }

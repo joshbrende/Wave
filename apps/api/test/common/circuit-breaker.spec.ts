@@ -41,7 +41,7 @@ describe('CircuitBreaker', () => {
     expect(breaker.state).toBe('open');
 
     now += 30_000;
-    expect(breaker.state).toBe('open');
+    expect(breaker.state).toBe('half_open');
 
     const successFn = vi.fn(() => Promise.resolve('ok'));
     await expect(breaker.exec(successFn)).resolves.toBe('ok');
@@ -75,6 +75,42 @@ describe('CircuitBreaker', () => {
     for (let i = 0; i < 4; i++) {
       await expect(breaker.exec(fail)).rejects.toThrow('fail');
     }
+    expect(breaker.state).toBe('closed');
+  });
+
+  it('allows only one in-flight half-open trial', async () => {
+    let now = 0;
+    const breaker = new CircuitBreaker({
+      name: 'test',
+      failureThreshold: 1,
+      openMs: 30_000,
+      now: () => now,
+    });
+
+    await expect(breaker.exec(() => Promise.reject(new Error('fail')))).rejects.toThrow(
+      'fail',
+    );
+    expect(breaker.state).toBe('open');
+
+    now += 30_000;
+
+    let resolveFirst!: (value: string) => void;
+    const firstPromise = new Promise<string>((resolve) => {
+      resolveFirst = resolve;
+    });
+
+    const firstFn = vi.fn(() => firstPromise);
+    const secondFn = vi.fn(() => Promise.resolve('second'));
+
+    const firstExec = breaker.exec(firstFn);
+    const secondExec = breaker.exec(secondFn);
+
+    await expect(secondExec).rejects.toBeInstanceOf(CircuitOpenError);
+    expect(secondFn).not.toHaveBeenCalled();
+    expect(firstFn).toHaveBeenCalledOnce();
+
+    resolveFirst('ok');
+    await expect(firstExec).resolves.toBe('ok');
     expect(breaker.state).toBe('closed');
   });
 
